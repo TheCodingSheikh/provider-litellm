@@ -113,7 +113,9 @@ xpkg.build.provider-litellm: do.build.images
 
 # NOTE(hasheddan): we ensure up is installed prior to running platform-specific
 # build steps in parallel to avoid encountering an installation race condition.
-build.init: $(UP) $(CROSSPLANE_CLI) check-terraform-version
+# The image build stages the upstream provider from the mirror, so build it
+# here rather than relying on an earlier `make generate` having done so.
+build.init: $(UP) $(CROSSPLANE_CLI) check-terraform-version terraform-provider
 
 # ====================================================================================
 # Setup Terraform for fetching provider schema
@@ -141,12 +143,14 @@ $(TERRAFORM): check-terraform-version
 
 # Build the upstream provider from source for every platform the image needs
 # plus the host, so schema generation and the runtime image share one mirror.
+# SAFEHOST_PLATFORM, not HOSTOS_HOSTARCH: on CI the latter is linux_x86_64,
+# which is not a Go platform.
 terraform-provider: 
 	@$(INFO) building $(TERRAFORM_PROVIDER_SOURCE) from $(TERRAFORM_PROVIDER_REF)
 	@./hack/build-terraform-provider.sh \
 		"$(TERRAFORM_PROVIDER_REPO)" "$(TERRAFORM_PROVIDER_REF)" "$(TERRAFORM_PROVIDER_VERSION)" \
 		"$(TERRAFORM_PROVIDER_SRC)" "$(TERRAFORM_PROVIDER_MIRROR)" \
-		$(HOSTOS)_$(HOSTARCH) $(filter linux_%,$(PLATFORMS)) || $(FAIL)
+		$(SAFEHOST_PLATFORM) $(filter linux_%,$(PLATFORMS)) || $(FAIL)
 	@$(OK) building $(TERRAFORM_PROVIDER_SOURCE) from $(TERRAFORM_PROVIDER_REF)
 
 $(TERRAFORM_PROVIDER_SCHEMA): $(TERRAFORM) terraform-provider
