@@ -19,8 +19,8 @@ type TagInitParameters struct {
 	// Duration for budget reset (for example, '1hr', '1d', or '28d').
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM v1.98.
-	// Budget ID associated with this tag. LiteLLM v1.98 cannot safely detach or reassign an existing association.
+	// Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM.
+	// Budget ID associated with this tag. LiteLLM cannot safely detach or reassign an existing association.
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 
 	// Description of the tag's purpose.
@@ -62,8 +62,8 @@ type TagObservation struct {
 	// Duration for budget reset (for example, '1hr', '1d', or '28d').
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM v1.98.
-	// Budget ID associated with this tag. LiteLLM v1.98 cannot safely detach or reassign an existing association.
+	// Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM.
+	// Budget ID associated with this tag. LiteLLM cannot safely detach or reassign an existing association.
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 
 	// Description of the tag's purpose.
@@ -109,8 +109,8 @@ type TagParameters struct {
 	// +kubebuilder:validation:Optional
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM v1.98.
-	// Budget ID associated with this tag. LiteLLM v1.98 cannot safely detach or reassign an existing association.
+	// Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM.
+	// Budget ID associated with this tag. LiteLLM cannot safely detach or reassign an existing association.
 	// +kubebuilder:validation:Optional
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 

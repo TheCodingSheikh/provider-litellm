@@ -23,16 +23,16 @@ type ProjectInitParameters struct {
 	// Budget reset duration (for example, '30d' or '1h').
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// Existing budget to associate during creation. Reassociation after creation is blocked because v1.98 cannot converge it safely.
-	// Budget ID associated with this project. Reassociation is not safely supported by LiteLLM v1.98.
+	// Existing budget to associate during creation. Reassociation after creation is blocked because LiteLLM cannot converge it safely.
+	// Budget ID associated with this project. Reassociation is not safely supported by LiteLLM.
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 
 	// Project description.
 	// Description of the project's purpose and use case.
 	Description *string `json:"description,omitempty" tf:"description,omitempty"`
 
-	// Hard budget limit.
-	// Maximum budget for this project.
+	// Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+	// Maximum budget for this project. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
 	// Concurrent request limit.
@@ -48,7 +48,7 @@ type ProjectInitParameters struct {
 	// Additional project metadata as a semantic JSON object.
 	MetadataJSONSecretRef *v2.SecretKeySelector `json:"metadataJsonSecretRef,omitempty" tf:"-"`
 
-	// Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM v1.98 requires structured GenericBudgetConfig objects.
+	// Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM requires structured GenericBudgetConfig objects.
 	// Legacy per-model budget map shape retained for schema compatibility.
 	// +mapType=granular
 	ModelMaxBudget map[string]*float64 `json:"modelMaxBudget,omitempty" tf:"model_max_budget,omitempty"`
@@ -79,8 +79,8 @@ type ProjectInitParameters struct {
 	// Soft budget limit for warnings.
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
-	// Tags. LiteLLM v1.98 stores them in project metadata, and the provider reads that location authoritatively.
-	// Tags associated with the project. LiteLLM v1.98 stores these in project metadata.
+	// Tags. LiteLLM stores them in project metadata, and the provider reads that location authoritatively.
+	// Tags associated with the project. LiteLLM stores these in project metadata.
 	Tags []*string `json:"tags,omitempty" tf:"tags,omitempty"`
 
 	// Parent team ID.
@@ -95,6 +95,10 @@ type ProjectInitParameters struct {
 	// Selector for a Team in litellm to populate teamId.
 	// +kubebuilder:validation:Optional
 	TeamIDSelector *v2.Selector `json:"teamIdSelector,omitempty" tf:"-"`
+
+	// Tokens-per-day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects (it enforces tpd_limit only for batch submissions, at key and team scope). Removing it clears the limit.
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects. Removing it clears the limit.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
 
 	// Tokens-per-minute limit.
 	// Tokens per minute limit.
@@ -111,8 +115,8 @@ type ProjectObservation struct {
 	// Budget reset duration (for example, '30d' or '1h').
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// Existing budget to associate during creation. Reassociation after creation is blocked because v1.98 cannot converge it safely.
-	// Budget ID associated with this project. Reassociation is not safely supported by LiteLLM v1.98.
+	// Existing budget to associate during creation. Reassociation after creation is blocked because LiteLLM cannot converge it safely.
+	// Budget ID associated with this project. Reassociation is not safely supported by LiteLLM.
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 
 	// Creation and update timestamps.
@@ -130,8 +134,8 @@ type ProjectObservation struct {
 	// Project ID.
 	ID *string `json:"id,omitempty" tf:"id,omitempty"`
 
-	// Hard budget limit.
-	// Maximum budget for this project.
+	// Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+	// Maximum budget for this project. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
 	// Concurrent request limit.
@@ -143,7 +147,7 @@ type ProjectObservation struct {
 	// +mapType=granular
 	Metadata map[string]*string `json:"metadata,omitempty" tf:"metadata,omitempty"`
 
-	// Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM v1.98 requires structured GenericBudgetConfig objects.
+	// Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM requires structured GenericBudgetConfig objects.
 	// Legacy per-model budget map shape retained for schema compatibility.
 	// +mapType=granular
 	ModelMaxBudget map[string]*float64 `json:"modelMaxBudget,omitempty" tf:"model_max_budget,omitempty"`
@@ -174,13 +178,17 @@ type ProjectObservation struct {
 	// Soft budget limit for warnings.
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
-	// Tags. LiteLLM v1.98 stores them in project metadata, and the provider reads that location authoritatively.
-	// Tags associated with the project. LiteLLM v1.98 stores these in project metadata.
+	// Tags. LiteLLM stores them in project metadata, and the provider reads that location authoritatively.
+	// Tags associated with the project. LiteLLM stores these in project metadata.
 	Tags []*string `json:"tags,omitempty" tf:"tags,omitempty"`
 
 	// Parent team ID.
 	// The team ID that this project belongs to.
 	TeamID *string `json:"teamId,omitempty" tf:"team_id,omitempty"`
+
+	// Tokens-per-day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects (it enforces tpd_limit only for batch submissions, at key and team scope). Removing it clears the limit.
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects. Removing it clears the limit.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
 
 	// Tokens-per-minute limit.
 	// Tokens per minute limit.
@@ -205,8 +213,8 @@ type ProjectParameters struct {
 	// +kubebuilder:validation:Optional
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// Existing budget to associate during creation. Reassociation after creation is blocked because v1.98 cannot converge it safely.
-	// Budget ID associated with this project. Reassociation is not safely supported by LiteLLM v1.98.
+	// Existing budget to associate during creation. Reassociation after creation is blocked because LiteLLM cannot converge it safely.
+	// Budget ID associated with this project. Reassociation is not safely supported by LiteLLM.
 	// +kubebuilder:validation:Optional
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 
@@ -215,8 +223,8 @@ type ProjectParameters struct {
 	// +kubebuilder:validation:Optional
 	Description *string `json:"description,omitempty" tf:"description,omitempty"`
 
-	// Hard budget limit.
-	// Maximum budget for this project.
+	// Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+	// Maximum budget for this project. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
 	// +kubebuilder:validation:Optional
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
@@ -236,7 +244,7 @@ type ProjectParameters struct {
 	// +kubebuilder:validation:Optional
 	MetadataJSONSecretRef *v2.SecretKeySelector `json:"metadataJsonSecretRef,omitempty" tf:"-"`
 
-	// Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM v1.98 requires structured GenericBudgetConfig objects.
+	// Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM requires structured GenericBudgetConfig objects.
 	// Legacy per-model budget map shape retained for schema compatibility.
 	// +kubebuilder:validation:Optional
 	// +mapType=granular
@@ -274,8 +282,8 @@ type ProjectParameters struct {
 	// +kubebuilder:validation:Optional
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
-	// Tags. LiteLLM v1.98 stores them in project metadata, and the provider reads that location authoritatively.
-	// Tags associated with the project. LiteLLM v1.98 stores these in project metadata.
+	// Tags. LiteLLM stores them in project metadata, and the provider reads that location authoritatively.
+	// Tags associated with the project. LiteLLM stores these in project metadata.
 	// +kubebuilder:validation:Optional
 	Tags []*string `json:"tags,omitempty" tf:"tags,omitempty"`
 
@@ -292,6 +300,11 @@ type ProjectParameters struct {
 	// Selector for a Team in litellm to populate teamId.
 	// +kubebuilder:validation:Optional
 	TeamIDSelector *v2.Selector `json:"teamIdSelector,omitempty" tf:"-"`
+
+	// Tokens-per-day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects (it enforces tpd_limit only for batch submissions, at key and team scope). Removing it clears the limit.
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects. Removing it clears the limit.
+	// +kubebuilder:validation:Optional
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
 
 	// Tokens-per-minute limit.
 	// Tokens per minute limit.

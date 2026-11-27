@@ -64,7 +64,7 @@ kind: Provider
 metadata:
   name: provider-litellm
 spec:
-  package: xpkg.upbound.io/thecodingsheikh/provider-litellm:v2.1.0
+  package: xpkg.upbound.io/thecodingsheikh/provider-litellm:v2.2.3
 ```
 
 The package is published on the
@@ -132,20 +132,25 @@ NAME           READY   SYNCED   EXTERNAL-NAME
 gpt-4o-mini    True    True     8f2c1e6a-...
 ```
 
-Resources reference each other by name, so a `Team` can point at an `Organization` and a
-`Model` at a `Credential` without you hardcoding the UUIDs LiteLLM generates:
+Resources reference each other by name, so a `Key` can point at a `Team` and a `Budget`,
+and a `Model` at a `Credential`, without you hardcoding the IDs LiteLLM generates:
 
 ```yaml
 apiVersion: litellm.crossplane.io/v1alpha1
-kind: Team
+kind: Key
 metadata:
-  name: platform-team
+  name: platform-key
 spec:
   forProvider:
-    teamAlias: platform
-    maxBudget: 50
-    organizationIdRef:
-      name: acme
+    keyAlias: platform
+    maxBudget: 10
+    teamIdRef:
+      name: platform-team
+    budgetIdRef:
+      name: platform-budget
+  writeConnectionSecretToRef:
+    name: platform-key
+    namespace: crossplane-system
 ```
 
 More examples for every resource live in [`examples/`](examples/) (cluster-scoped) and
@@ -164,17 +169,17 @@ groups.
 | `TeamMember` | Membership of a user in a team, with a role | Verified |
 | `TeamMemberAdd` | Bulk membership management for a team | Verified |
 | `TeamBlock` | Blocks a team from issuing requests | Verified |
-| `Organization` | An organization grouping teams and budgets | Verified |
-| `OrganizationMember` | Membership of a user in an organization | Verified |
+| `Organization` | An organization grouping teams and budgets | Verified; Enterprise on LiteLLM 1.102+ |
+| `OrganizationMember` | Membership of a user in an organization | Verified; Enterprise on LiteLLM 1.102+ |
 | `User` | An end user, their budget and model access | Verified |
-| `Budget` | A reusable budget: max spend, reset duration, TPM/RPM limits | Verified |
+| `Budget` | A reusable budget: max spend, reset duration, TPM/RPM/TPD limits | Verified |
 | `Tag` | A request tag used for routing, tracking and spend attribution | Verified |
 | `AccessGroup` | A named group of models used for access control | Verified |
 | `Guardrail` | A guardrail applied to requests passing through the proxy | Verified |
 | `Prompt` | A managed prompt template | Verified |
 | `Fallback` | A fallback chain for a model (general, context window, content policy) | Verified |
 | `VectorStore` | A vector store registered with the proxy | Verified |
-| `JWTKeyMapping` | Maps a JWT claim to an existing virtual key | Verified |
+| `JWTKeyMapping` | Maps a JWT claim (optionally scoped to an issuer) to an existing virtual key, by reference | Verified |
 | `Key` | A virtual API key with its own budget and model scope | Verified |
 | `KeyBlock` | Blocks a virtual key | Verified |
 | `MCPServer` | An MCP server registered on the gateway | Verified |
@@ -188,15 +193,43 @@ Full schema reference for every field is on the
 
 ### Known limitations
 
-All 24 resources are configured and generated. 23 were verified `Ready` end to end
-against a live LiteLLM proxy in **both** API groups -- cluster-scoped
+All 24 resources are configured and generated. They were verified end to end
+against live LiteLLM proxies in **both** API groups -- cluster-scoped
 (`litellm.crossplane.io`) and namespaced (`litellm.m.crossplane.io`) -- covering
-create, observe and delete, with every configured cross-resource reference
-resolving. One cannot work here:
+create, observe, in-place update and delete, with every configured
+cross-resource reference resolving:
 
+- **LiteLLM 1.106.4**, the version upstream tests against: 21 kinds `Ready`.
+- **LiteLLM 1.99.0**: 23 kinds `Ready`, adding `Organization` and
+  `OrganizationMember`.
+
+Each run uses the packaged image installed by Crossplane, and also checks that
+deleting a `KeyBlock`, `TeamBlock` or `TeamMember` stays deleted, and that a
+`Key` LiteLLM removes is re-issued with its `JWTKeyMapping` following it.
+
+What does not work without a license:
+
+- **`Organization` and `OrganizationMember`** — from LiteLLM 1.102.0 every
+  organization endpoint, reads included, answers `403` without an Enterprise
+  license. The resources report `LiteLLM Enterprise License Required` and can
+  still be deleted. The shipped `Team` example therefore leaves its
+  `organizationIdRef` commented out.
 - **`Project`** — LiteLLM answers `/project/new` with
-  `403 Project management is an enterprise feature`. It works only against a
-  LiteLLM Enterprise deployment.
+  `403 Project management is an enterprise feature` on every version. It works
+  only against a LiteLLM Enterprise deployment.
+
+Removing a user from a team (deleting a `TeamMember`) makes LiteLLM delete that
+user's keys in the team. Crossplane re-issues any such `Key` with a new token and
+hash, so reference it with `policy.resolve: Always` where the hash matters, as
+the `JWTKeyMapping` example does for `keyHashRef`. LiteLLM before 1.102.0 cannot
+delete a key that a JWT mapping still points at (a foreign-key error, HTTP 500),
+so there the `Key`, or a `TeamMember` whose removal deletes it, stays `Deleting`
+until that `JWTKeyMapping` is removed. Crossplane retries, so it clears on its own.
+
+Two attributes need a recent proxy: `JWTKeyMapping.keyHash` (which the
+example uses, through `keyHashRef`) and `jwtIssuer` need LiteLLM 1.104.0, and
+`tpdLimit` is only stored from 1.104.0. On an older proxy, map the key with
+`keyWoSecretRef` and `keyWoVersion` instead.
 
 Two upstream LiteLLM server bugs are also worth knowing about, since neither is
 something this provider can work around:
@@ -214,13 +247,13 @@ The provider embeds **OpenTofu**, not Terraform. Terraform is BSL licensed from
 1.6 onward and this image redistributes the binary, so shipping it is not
 permitted; OpenTofu is the MPL-2.0 fork and is CLI compatible. It is installed as
 `terraform` because that is the executable name upjet invokes. Using OpenTofu also
-provides write-only attribute support, which `JWTKeyMapping` and `Key.keyWo`
+provides write-only attribute support, which `JWTKeyMapping.keyWo` and `Key.keyWo`
 require and which Terraform 1.5.7 could not offer.
 
 ## Versioning
 
 The provider version tracks the upstream `ncecere/litellm` Terraform provider version it
-wraps: `v2.1.0` of this provider is built against `ncecere/litellm` v2.1.0.
+wraps: `v2.2.3` of this provider is built against `ncecere/litellm` v2.2.3.
 
 ## FAQ
 
@@ -244,7 +277,7 @@ with the [LiteLLM Helm chart](https://docs.litellm.ai/docs/proxy/deploy) or the 
 Terraform modules, then point a `ProviderConfig` at it.
 
 **Which LiteLLM versions are supported?**
-Verified against LiteLLM 1.99.0 using OpenTofu 1.12.6 and ncecere/litellm v2.1.0. Anything exposing the same management API should work.
+Verified against LiteLLM 1.106.4 (the version upstream tests against) and 1.99.0, using OpenTofu 1.12.6 and ncecere/litellm v2.2.3. LiteLLM 1.102.0 and later need an Enterprise license for `Organization` and `OrganizationMember`; see [Known limitations](#known-limitations).
 
 **Can I self-host the package?**
 Yes. `make build` produces an xpkg you can push to any OCI registry, and

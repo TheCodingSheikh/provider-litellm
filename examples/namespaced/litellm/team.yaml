@@ -11,5 +11,9 @@ spec:
   forProvider:
     teamAlias: crossplane-example-team
     maxBudget: 50
-    organizationIdRef:
-      name: example-org
+    # To place the team in an Organization, reference it here. LiteLLM 1.102.0
+    # and later gate every organization endpoint behind an Enterprise license,
+    # so it is left out to keep the example usable on an unlicensed proxy.
+    #
+    #   organizationIdRef:
+    #     name: example-org

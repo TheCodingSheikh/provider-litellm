@@ -469,8 +469,8 @@ spec:
                     type: object
                   projectId:
                     description: |-
-                      Project ID associated with this key. When set, models and budget are validated against the project's limits.
-                      Project ID associated with this key. When set, models and budget are validated against the project's limits.
+                      Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign a project to an existing key or move it between projects, so the provider rejects that change at plan time. Removing the attribute detaches the key (an explicit null is sent).
+                      Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign or change the project of an existing key (plan-time error); removing the attribute detaches the key.
                     type: string
                   projectIdRef:
                     description: Reference to a Project in litellm to populate projectId.
@@ -557,7 +557,7 @@ spec:
                     description: 'Complete key-specific router-settings document.
                       Omitting the block leaves remote settings unmanaged. A configured
                       block replaces the complete document on update rather than merging
-                      individual fields. Supported LiteLLM v1.98.0 fields:'
+                      individual fields. Supported fields:'
                     properties:
                       allowedFails:
                         description: |-
@@ -609,6 +609,11 @@ spec:
                           Number of request retries.
                           Number of request retries.
                         type: number
+                      optionalPreCallChecks:
+                        description: |-
+                          Ordered JSON array of optional pre-call check names such as prompt_caching (LiteLLM 1.104.0 and later).
+                          Ordered JSON array of LiteLLM optional pre-call check names (for example ["prompt_caching"]). Requires LiteLLM 1.104.0 or later.
+                        type: string
                       retryAfter:
                         description: |-
                           Retry delay in seconds; decimal values are supported.
@@ -617,7 +622,9 @@ spec:
                       retryPolicy:
                         description: 'Typed retry counts: bad_request_error_retries,
                           authentication_error_retries, timeout_error_retries, rate_limit_error_retries,
-                          content_policy_violation_error_retries, and internal_server_error_retries.'
+                          content_policy_violation_error_retries, internal_server_error_retries,
+                          and, on LiteLLM 1.104.0 and later, service_unavailable_error_retries,
+                          not_found_error_retries, and default_retries.'
                         properties:
                           authenticationErrorRetries:
                             type: number
@@ -625,9 +632,19 @@ spec:
                             type: number
                           contentPolicyViolationErrorRetries:
                             type: number
+                          defaultRetries:
+                            description: Retries for exception types without a specific
+                              count. Requires LiteLLM 1.104.0 or later.
+                            type: number
                           internalServerErrorRetries:
                             type: number
+                          notFoundErrorRetries:
+                            description: Requires LiteLLM 1.104.0 or later.
+                            type: number
                           rateLimitErrorRetries:
+                            type: number
+                          serviceUnavailableErrorRetries:
+                            description: Requires LiteLLM 1.104.0 or later.
                             type: number
                           timeoutErrorRetries:
                             type: number
@@ -657,6 +674,11 @@ spec:
                           Request timeout in seconds.
                           Request timeout in seconds.
                         type: number
+                      weights:
+                        description: |-
+                          JSON object of router weights (LiteLLM 1.104.0 and later; LiteLLM rejects weights for unknown deployments).
+                          JSON object of router weights. Requires LiteLLM 1.104.0 or later; LiteLLM validates referenced deployments.
+                        type: string
                     type: object
                   rpmLimit:
                     description: |-
@@ -665,8 +687,8 @@ spec:
                     type: number
                   rpmLimitType:
                     description: |-
-                      Type of RPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-                      RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+                      Type of RPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+                      RPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
                     type: string
                   sendInviteEmail:
                     description: |-
@@ -675,13 +697,13 @@ spec:
                     type: boolean
                   serviceAccountId:
                     description: |-
-                      Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value.
-                      Service account ID for team-owned keys. LiteLLM v1.98 does not update this identity in place.
+                      Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value. Import restores this identity when present in the key's metadata; keep the same value explicitly configured afterward. Omitting or changing an imported non-null identity requires replacement.
+                      Service account ID for team-owned keys. LiteLLM does not update this identity in place.
                     type: string
                   softBudget:
                     description: |-
-                      Soft budget warning threshold.
-                      Soft budget limit for warnings.
+                      Soft budget warning threshold. LiteLLM 1.104.0 applies it on update by writing the key's budget row; when budget_id is set that row may be shared with other keys, so the provider sends soft_budget only when it changes and warns at plan time.
+                      Soft budget limit for warnings. On update it is sent only when it changes; LiteLLM writes it to the key's budget row, which other keys may share through budget_id.
                     type: number
                   tags:
                     description: |-
@@ -769,6 +791,11 @@ spec:
                             type: string
                         type: object
                     type: object
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens per minute limit.
@@ -776,8 +803,8 @@ spec:
                     type: number
                   tpmLimitType:
                     description: |-
-                      Type of TPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-                      TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+                      Type of TPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+                      TPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
                     type: string
                   userId:
                     description: |-
@@ -1258,8 +1285,8 @@ spec:
                     type: object
                   projectId:
                     description: |-
-                      Project ID associated with this key. When set, models and budget are validated against the project's limits.
-                      Project ID associated with this key. When set, models and budget are validated against the project's limits.
+                      Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign a project to an existing key or move it between projects, so the provider rejects that change at plan time. Removing the attribute detaches the key (an explicit null is sent).
+                      Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign or change the project of an existing key (plan-time error); removing the attribute detaches the key.
                     type: string
                   projectIdRef:
                     description: Reference to a Project in litellm to populate projectId.
@@ -1346,7 +1373,7 @@ spec:
                     description: 'Complete key-specific router-settings document.
                       Omitting the block leaves remote settings unmanaged. A configured
                       block replaces the complete document on update rather than merging
-                      individual fields. Supported LiteLLM v1.98.0 fields:'
+                      individual fields. Supported fields:'
                     properties:
                       allowedFails:
                         description: |-
@@ -1398,6 +1425,11 @@ spec:
                           Number of request retries.
                           Number of request retries.
                         type: number
+                      optionalPreCallChecks:
+                        description: |-
+                          Ordered JSON array of optional pre-call check names such as prompt_caching (LiteLLM 1.104.0 and later).
+                          Ordered JSON array of LiteLLM optional pre-call check names (for example ["prompt_caching"]). Requires LiteLLM 1.104.0 or later.
+                        type: string
                       retryAfter:
                         description: |-
                           Retry delay in seconds; decimal values are supported.
@@ -1406,7 +1438,9 @@ spec:
                       retryPolicy:
                         description: 'Typed retry counts: bad_request_error_retries,
                           authentication_error_retries, timeout_error_retries, rate_limit_error_retries,
-                          content_policy_violation_error_retries, and internal_server_error_retries.'
+                          content_policy_violation_error_retries, internal_server_error_retries,
+                          and, on LiteLLM 1.104.0 and later, service_unavailable_error_retries,
+                          not_found_error_retries, and default_retries.'
                         properties:
                           authenticationErrorRetries:
                             type: number
@@ -1414,9 +1448,19 @@ spec:
                             type: number
                           contentPolicyViolationErrorRetries:
                             type: number
+                          defaultRetries:
+                            description: Retries for exception types without a specific
+                              count. Requires LiteLLM 1.104.0 or later.
+                            type: number
                           internalServerErrorRetries:
                             type: number
+                          notFoundErrorRetries:
+                            description: Requires LiteLLM 1.104.0 or later.
+                            type: number
                           rateLimitErrorRetries:
+                            type: number
+                          serviceUnavailableErrorRetries:
+                            description: Requires LiteLLM 1.104.0 or later.
                             type: number
                           timeoutErrorRetries:
                             type: number
@@ -1446,6 +1490,11 @@ spec:
                           Request timeout in seconds.
                           Request timeout in seconds.
                         type: number
+                      weights:
+                        description: |-
+                          JSON object of router weights (LiteLLM 1.104.0 and later; LiteLLM rejects weights for unknown deployments).
+                          JSON object of router weights. Requires LiteLLM 1.104.0 or later; LiteLLM validates referenced deployments.
+                        type: string
                     type: object
                   rpmLimit:
                     description: |-
@@ -1454,8 +1503,8 @@ spec:
                     type: number
                   rpmLimitType:
                     description: |-
-                      Type of RPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-                      RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+                      Type of RPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+                      RPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
                     type: string
                   sendInviteEmail:
                     description: |-
@@ -1464,13 +1513,13 @@ spec:
                     type: boolean
                   serviceAccountId:
                     description: |-
-                      Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value.
-                      Service account ID for team-owned keys. LiteLLM v1.98 does not update this identity in place.
+                      Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value. Import restores this identity when present in the key's metadata; keep the same value explicitly configured afterward. Omitting or changing an imported non-null identity requires replacement.
+                      Service account ID for team-owned keys. LiteLLM does not update this identity in place.
                     type: string
                   softBudget:
                     description: |-
-                      Soft budget warning threshold.
-                      Soft budget limit for warnings.
+                      Soft budget warning threshold. LiteLLM 1.104.0 applies it on update by writing the key's budget row; when budget_id is set that row may be shared with other keys, so the provider sends soft_budget only when it changes and warns at plan time.
+                      Soft budget limit for warnings. On update it is sent only when it changes; LiteLLM writes it to the key's budget row, which other keys may share through budget_id.
                     type: number
                   tags:
                     description: |-
@@ -1558,6 +1607,11 @@ spec:
                             type: string
                         type: object
                     type: object
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens per minute limit.
@@ -1565,8 +1619,8 @@ spec:
                     type: number
                   tpmLimitType:
                     description: |-
-                      Type of TPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-                      TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+                      Type of TPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+                      TPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
                     type: string
                   userId:
                     description: |-
@@ -1883,8 +1937,8 @@ spec:
                     x-kubernetes-map-type: granular
                   projectId:
                     description: |-
-                      Project ID associated with this key. When set, models and budget are validated against the project's limits.
-                      Project ID associated with this key. When set, models and budget are validated against the project's limits.
+                      Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign a project to an existing key or move it between projects, so the provider rejects that change at plan time. Removing the attribute detaches the key (an explicit null is sent).
+                      Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign or change the project of an existing key (plan-time error); removing the attribute detaches the key.
                     type: string
                   prompts:
                     description: |-
@@ -1897,7 +1951,7 @@ spec:
                     description: 'Complete key-specific router-settings document.
                       Omitting the block leaves remote settings unmanaged. A configured
                       block replaces the complete document on update rather than merging
-                      individual fields. Supported LiteLLM v1.98.0 fields:'
+                      individual fields. Supported fields:'
                     properties:
                       allowedFails:
                         description: |-
@@ -1949,6 +2003,11 @@ spec:
                           Number of request retries.
                           Number of request retries.
                         type: number
+                      optionalPreCallChecks:
+                        description: |-
+                          Ordered JSON array of optional pre-call check names such as prompt_caching (LiteLLM 1.104.0 and later).
+                          Ordered JSON array of LiteLLM optional pre-call check names (for example ["prompt_caching"]). Requires LiteLLM 1.104.0 or later.
+                        type: string
                       retryAfter:
                         description: |-
                           Retry delay in seconds; decimal values are supported.
@@ -1957,7 +2016,9 @@ spec:
                       retryPolicy:
                         description: 'Typed retry counts: bad_request_error_retries,
                           authentication_error_retries, timeout_error_retries, rate_limit_error_retries,
-                          content_policy_violation_error_retries, and internal_server_error_retries.'
+                          content_policy_violation_error_retries, internal_server_error_retries,
+                          and, on LiteLLM 1.104.0 and later, service_unavailable_error_retries,
+                          not_found_error_retries, and default_retries.'
                         properties:
                           authenticationErrorRetries:
                             type: number
@@ -1965,9 +2026,19 @@ spec:
                             type: number
                           contentPolicyViolationErrorRetries:
                             type: number
+                          defaultRetries:
+                            description: Retries for exception types without a specific
+                              count. Requires LiteLLM 1.104.0 or later.
+                            type: number
                           internalServerErrorRetries:
                             type: number
+                          notFoundErrorRetries:
+                            description: Requires LiteLLM 1.104.0 or later.
+                            type: number
                           rateLimitErrorRetries:
+                            type: number
+                          serviceUnavailableErrorRetries:
+                            description: Requires LiteLLM 1.104.0 or later.
                             type: number
                           timeoutErrorRetries:
                             type: number
@@ -1997,6 +2068,11 @@ spec:
                           Request timeout in seconds.
                           Request timeout in seconds.
                         type: number
+                      weights:
+                        description: |-
+                          JSON object of router weights (LiteLLM 1.104.0 and later; LiteLLM rejects weights for unknown deployments).
+                          JSON object of router weights. Requires LiteLLM 1.104.0 or later; LiteLLM validates referenced deployments.
+                        type: string
                     type: object
                   rpmLimit:
                     description: |-
@@ -2005,8 +2081,8 @@ spec:
                     type: number
                   rpmLimitType:
                     description: |-
-                      Type of RPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-                      RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+                      Type of RPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+                      RPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
                     type: string
                   sendInviteEmail:
                     description: |-
@@ -2015,13 +2091,13 @@ spec:
                     type: boolean
                   serviceAccountId:
                     description: |-
-                      Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value.
-                      Service account ID for team-owned keys. LiteLLM v1.98 does not update this identity in place.
+                      Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value. Import restores this identity when present in the key's metadata; keep the same value explicitly configured afterward. Omitting or changing an imported non-null identity requires replacement.
+                      Service account ID for team-owned keys. LiteLLM does not update this identity in place.
                     type: string
                   softBudget:
                     description: |-
-                      Soft budget warning threshold.
-                      Soft budget limit for warnings.
+                      Soft budget warning threshold. LiteLLM 1.104.0 applies it on update by writing the key's budget row; when budget_id is set that row may be shared with other keys, so the provider sends soft_budget only when it changes and warns at plan time.
+                      Soft budget limit for warnings. On update it is sent only when it changes; LiteLLM writes it to the key's budget row, which other keys may share through budget_id.
                     type: number
                   tags:
                     description: |-
@@ -2035,6 +2111,11 @@ spec:
                       Team ID associated with this key. If set and models is omitted, the provider automatically allows the key to use all models that belong to the team by sending "all-team-models" to the API.
                       Team ID associated with this key.
                     type: string
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens per minute limit.
@@ -2042,8 +2123,8 @@ spec:
                     type: number
                   tpmLimitType:
                     description: |-
-                      Type of TPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-                      TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+                      Type of TPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+                      TPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
                     type: string
                   userId:
                     description: |-

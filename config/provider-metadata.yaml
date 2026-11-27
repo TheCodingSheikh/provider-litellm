@@ -50,7 +50,7 @@ resources:
         argumentDocs:
             access_group: '- (Required, ForceNew) The name of the access group. Changing this value forces creation of a new resource.'
             id: '- The internal resource identifier.'
-            model_names: '- (Required) A non-empty list of non-null model names to include in the access group. Duplicate values and "" are accepted for compatibility with LiteLLM v1.98; an empty name must correspond to an existing empty-named deployment. LiteLLM treats this as unordered, deduplicated membership: the provider sends sorted, deduplicated names and preserves the configured list—including its order and duplicates—when its unique membership matches read-back. Actual membership changes remain visible as a deterministic sorted, deduplicated list.'
+            model_names: '- (Required) A non-empty list of non-null model names to include in the access group. Duplicate values and "" are accepted for compatibility with LiteLLM; an empty name must correspond to an existing empty-named deployment. LiteLLM treats this as unordered, deduplicated membership: the provider sends sorted, deduplicated names and preserves the configured list—including its order and duplicates—when its unique membership matches read-back. Actual membership changes remain visible as a deterministic sorted, deduplicated list.'
         importStatements:
             - terraform import litellm_access_group.example <access-group-name>
     litellm_agent:
@@ -296,6 +296,7 @@ resources:
             model_max_budget: '- (Optional) A JSON object string mapping model names to LiteLLM BudgetConfig objects. Supported nested fields are max_budget (alias budget_limit), budget_duration (alias time_period), tpm_limit, and rpm_limit. Unknown fields, conflicting aliases, non-object model values, malformed JSON, and wrong root shapes are rejected before mutation. API canonicalization of aliases, key order, whitespace, or equivalent exact number notation does not cause drift. This feature may require a LiteLLM Enterprise license.'
             rpm_limit: '- (Optional) Requests per minute limit.'
             soft_budget: '- (Optional) Soft budget threshold. When exceeded, alerts are triggered but requests are not blocked.'
+            tpd_limit: '- (Optional) Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget through budget_id. Removing it clears the limit.'
             tpm_limit: '- (Optional) Tokens per minute limit.'
         importStatements:
             - terraform import litellm_budget.example <budget-id>
@@ -404,6 +405,7 @@ resources:
                 }
         argumentDocs:
             (model, fallback_type): pair. Creating a resource with the same model and type updates the existing configuration.
+            DELETE: can return 404 while the fallback remains configured. The provider confirms absence after every delete and keeps the resource in state with a dedicated error when the fallback is still present. LiteLLM 1.104.0 also resolves a fallback GET through provider-prefixed and wildcard routing keys, so a fallback removed outside Terraform can still read as present when an equivalent prefixed or wildcard entry exists.
             content_policy: '- Used for content policy violations.'
             context_window: '- Used when the request exceeds the model''s context window.'
             fallback_models: '- (List of String) List of fallback model names in order of priority. Each must be a model known to the proxy.'
@@ -463,7 +465,7 @@ resources:
             - terraform import litellm_guardrail.example <guardrail-id>
     litellm_jwt_key_mapping:
         subCategory: ""
-        description: Manages a LiteLLM v1.98 JWT claim-to-existing-virtual-key mapping.
+        description: Manages a LiteLLM JWT claim-to-existing-virtual-key mapping, optionally scoped to one JWT issuer.
         name: litellm_jwt_key_mapping
         title: litellm_jwt_key_mapping
         examples:
@@ -474,6 +476,7 @@ resources:
                   "is_active": true,
                   "jwt_claim_name": "sub",
                   "jwt_claim_value": "${var.oidc_subject}",
+                  "jwt_issuer": "https://login.example.com/tenant",
                   "key_wo": "${litellm_key.application.key}",
                   "key_wo_version": "1"
                 }
@@ -482,16 +485,28 @@ resources:
                 key_wo: litellm_key.application.key
               dependencies:
                 litellm_key.application: '{}'
+            - name: by_hash
+              manifest: |-
+                {
+                  "jwt_claim_name": "sub",
+                  "jwt_claim_value": "${var.oidc_subject}",
+                  "key_hash": "${litellm_key.application.id}"
+                }
+              references:
+                jwt_claim_value: var.oidc_subject
+                key_hash: litellm_key.application.id
         argumentDocs:
             created_at: ', updated_at - RFC 3339 timestamps.'
             created_by: ', updated_by - (Sensitive) Nullable LiteLLM provenance.'
             description: '- (Optional) Nullable description. For a provider-created or previously configured description, assigning null sends an explicit JSON null clear. An imported omitted description remains API-owned; configure a non-null value to transfer ownership before a later null clear.'
             id: '- Authoritative mapping UUID.'
             is_active: '- (Optional) Active state. false is sent explicitly. Omitted imported state remains API-owned.'
-            jwt_claim_name: '- (Required on create, ForceNew) String JWT claim name. LiteLLM v1.98 accepts the empty string.'
-            jwt_claim_value: '- (Required on create, ForceNew, Sensitive) String claim value. LiteLLM v1.98 accepts the empty string. The provider never includes the configured value in diagnostics.'
-            key_wo: '- (Required on create and claim-pair replacement, Sensitive, Write-only) Raw existing LiteLLM virtual key. It is sent only to create the new mapping and is never persisted by this resource.'
-            key_wo_version: '- (Required with key_wo on create and claim-pair replacement) Persisted create-time version marker. An unchanged historical marker remains plannable. Adding or changing the marker while preserving the same claim pair fails before mutation with Unsupported JWT Key Rotation. A known claim-pair replacement may use an unchanged or changed marker only when both key_wo and key_wo_version are known, non-null, and non-empty before Terraform schedules replacement.'
+            jwt_claim_name: '- (Required on create, ForceNew) String JWT claim name. LiteLLM accepts the empty string.'
+            jwt_claim_value: '- (Required on create, ForceNew, Sensitive) String claim value. LiteLLM accepts the empty string. The provider never includes the configured value in diagnostics.'
+            jwt_issuer: '- (Optional, ForceNew when changed) JWT issuer (iss) that scopes the mapping. Null is LiteLLM''s global scope: the mapping matches tokens from any issuer that has no issuer-specific mapping for the same claim. When omitted, the existing scope is preserved, so imported and pre-2.2.0 mappings keep their scope. Changing a configured value, including from the global scope, replaces the mapping and therefore requires key_wo and key_wo_version. The empty string is rejected because LiteLLM stores it as the global scope. Requires LiteLLM 1.104.0 or later; older servers either reject the field or create a global mapping, which the provider reports as a failed create.'
+            key_hash: '- (Optional, ForceNew) SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.application.id) of the existing virtual key, as an alternative to key_wo that never puts the raw key in configuration, plans, or state. The provider sends the bare lowercase hash as LiteLLM''s token field (LiteLLM 1.104.0 and later). LiteLLM never returns it, so it is stored as configured; changing or adding it replaces the mapping, which is how a mapping is pointed at a different key. Conflicts with key_wo and key_wo_version. Identity replacements accept key_hash in place of key_wo/key_wo_version.'
+            key_wo: '- (Required on create and identity replacement, Sensitive, Write-only) Raw existing LiteLLM virtual key. It is sent only to create the new mapping and is never persisted by this resource.'
+            key_wo_version: '- (Required with key_wo on create and identity replacement) Persisted create-time version marker. An unchanged historical marker remains plannable. Adding or changing the marker while preserving the same claim pair fails before mutation with Unsupported JWT Key Rotation. A known claim-pair replacement may use an unchanged or changed marker only when both key_wo and key_wo_version are known, non-null, and non-empty before Terraform schedules replacement.'
         importStatements:
             - terraform import litellm_jwt_key_mapping.application 01234567-89ab-4cde-8f01-23456789abcd
     litellm_key:
@@ -626,6 +641,12 @@ resources:
                     "logging": "${jsonencode([\n      {\n        callback_name = \"langsmith\"\n        callback_type = \"success\"\n        callback_vars = {\n          langsmith_project = \"my-project\"\n        }\n      }\n    ])}"
                   }
                 }
+            - name: example
+              manifest: |-
+                {
+                  "service_account_id": "example-automation",
+                  "team_id": "example-team"
+                }
         argumentDocs:
             aliases: '- (Optional) Map of model aliases.'
             allowed_cache_controls: '- (Optional) List of allowed cache control directives.'
@@ -638,7 +659,6 @@ resources:
             config_json: '- (Optional, Sensitive) Non-null JSON object for lossless heterogeneous configuration. Top-level keys cannot overlap config.'
             duration: '- (Optional) Duration for which this key is valid (e.g., "30d", "90d").'
             enforced_params: '- (Optional) List of enforced parameters for this key.'
-            fallbacks: ', context_window_fallbacks, num_retries, timeout, model_group_retry_policy, routing_strategy, enable_tag_filtering, and model_group_alias. Other accepted fields are exposed for API fidelity and future LiteLLM behavior.'
             guardrails: '- (Optional) List of guardrails applied to this key.'
             id: '- Non-sensitive unique management identifier for this key (SHA256 hash of the key value). LiteLLM prevents this digest from authenticating as a virtual key. It is displayed in logs and CI/CD output, so low-entropy predefined keys remain susceptible to offline guessing.'
             key: '- (Optional) User-defined key value. If not set, LiteLLM generates a 16-digit unique sk- key automatically. The key is stored as a sensitive value in state. Conflicts with key_wo.'
@@ -656,9 +676,9 @@ resources:
             organization_id: '- (Optional) Organization ID associated with this key.'
             permissions: '- (Optional) Map of string permissions.'
             permissions_json: '- (Optional, Sensitive) Non-null JSON object for lossless heterogeneous permissions. Top-level keys cannot overlap permissions.'
-            project_id: '- (Optional) Project ID associated with this key. When set, models and budget are validated against the project''s limits.'
+            project_id: '- (Optional) Project ID associated with this key. When set, models and budget are validated against the project''s limits. LiteLLM 1.104.0 and later cannot assign a project to an existing key or move it between projects, so the provider rejects that change at plan time. To move a key, replace it with terraform taint litellm_key.example followed by terraform apply (this issues a new key secret); terraform apply -replace is not sufficient on its own, because the provider checks the change against the existing key first. Removing the attribute detaches the key (an explicit null is sent).'
             prompts: '- (Optional) List of prompt IDs associated with this key.'
-            router_settings: '- (Optional) Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported LiteLLM v1.98.0 fields:'
+            router_settings: '- (Optional) Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported fields:'
             router_settings.allowed_fails: '- (Optional) Failures allowed before cooldown.'
             router_settings.context_window_fallbacks: '- (Optional) Ordered JSON array of context-window fallback mappings.'
             router_settings.cooldown_time: '- (Optional) Cooldown duration in seconds.'
@@ -669,22 +689,25 @@ resources:
             router_settings.model_group_alias: '- (Optional) JSON object mapping aliases to model groups or alias configuration objects.'
             router_settings.model_group_retry_policy: '- (Optional) JSON object mapping model groups to retry policies. Nested retry keys use LiteLLM''s PascalCase names, such as RateLimitErrorRetries.'
             router_settings.num_retries: '- (Optional) Number of request retries.'
+            router_settings.optional_pre_call_checks: '- (Optional) Ordered JSON array of optional pre-call check names such as prompt_caching (LiteLLM 1.104.0 and later).'
             router_settings.retry_after: '- (Optional) Retry delay in seconds; decimal values are supported.'
-            router_settings.retry_policy: '- (Optional) Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, and internal_server_error_retries.'
+            router_settings.retry_policy: '- (Optional) Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, internal_server_error_retries, and, on LiteLLM 1.104.0 and later, service_unavailable_error_retries, not_found_error_retries, and default_retries.'
             router_settings.routing_groups: '- (Optional) JSON array of routing groups.'
             router_settings.routing_strategy: '- (Optional) Routing strategy name.'
             router_settings.routing_strategy_args: '- (Optional) JSON object passed to the routing strategy.'
             router_settings.tag_routing_prefix: '- (Optional) Prefix for tag-based routing.'
             router_settings.timeout: '- (Optional) Request timeout in seconds.'
+            router_settings.weights: '- (Optional) JSON object of router weights (LiteLLM 1.104.0 and later; LiteLLM rejects weights for unknown deployments).'
             rpm_limit: '- (Optional) Requests per minute limit.'
-            rpm_limit_type: '- (Optional) Type of RPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.'
+            rpm_limit_type: '- (Optional) Type of RPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.'
             send_invite_email: '- (Optional, Write-only) Requests an asynchronous email for each successful key Create request. Requires user_id for an exact existing user with a syntactically valid email address and cannot be used with service_account_id. It is never persisted, read back, imported, or sent during Update; a successful apply does not confirm email delivery. Replacement or an ambiguous Create retry can request another email. Requires Terraform or compatible OpenTofu 1.11+ when configured.'
-            service_account_id: '- (Optional, ForceNew) Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value.'
-            soft_budget: '- (Optional) Soft budget warning threshold.'
+            service_account_id: '- (Optional, ForceNew) Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value. Import restores this identity when present in the key''s metadata; keep the same value explicitly configured afterward. Omitting or changing an imported non-null identity requires replacement.'
+            soft_budget: '- (Optional) Soft budget warning threshold. LiteLLM 1.104.0 applies it on update by writing the key''s budget row; when budget_id is set that row may be shared with other keys, so the provider sends soft_budget only when it changes and warns at plan time.'
             tags: '- (Optional) List of tags. Note: Requires LiteLLM Enterprise license.'
             team_id: '- (Optional) Team ID associated with this key. If set and models is omitted, the provider automatically allows the key to use all models that belong to the team by sending "all-team-models" to the API.'
+            tpd_limit: '- (Optional) Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.'
             tpm_limit: '- (Optional) Tokens per minute limit.'
-            tpm_limit_type: '- (Optional) Type of TPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.'
+            tpm_limit_type: '- (Optional) Type of TPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.'
             user_id: '- (Optional) User ID associated with this key.'
         importStatements:
             - $ terraform import litellm_key.example sk-xxxxxxxxxxxx
@@ -889,7 +912,7 @@ resources:
             allowed_tools: '- (List of String) List of tool names that are allowed to be used from this server.'
             args: '- (List of String, Sensitive) Arguments to pass to the command for stdio transport.'
             audience: '- (String, Computed) Canonical audience for oauth2_token_exchange, oauth2_id_jag, or explicit OAuth2 client_credentials. Empty strings are rejected and removal sends null.'
-            auth_type: '- (String) The authentication type. Defaults to "none". LiteLLM v1.98 accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.'
+            auth_type: '- (String) The authentication type. Defaults to "none". LiteLLM accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.'
             authorization_url: '- (String, Sensitive) OAuth2 authorization URL (used with oauth2 auth type).'
             available_on_public_internet: '- (Bool, Computed) IP-classification hint used by LiteLLM. Explicit false is preserved. Removing owned configuration restores LiteLLM''s durable true default. This is not a complete security boundary, especially when untrusted reverse-proxy headers affect client-IP classification.'
             byok_api_key_help_url: '- (String, Computed) Informational URL for BYOK API-key setup. Removing owned configuration sends null.'
@@ -897,14 +920,14 @@ resources:
             command: '- (String, Sensitive) Command to execute for stdio transport.'
             created_at: '- Timestamp of when the MCP server was created.'
             created_by: '- The user or system that created the MCP server.'
-            credentials: '- (Map of String, Sensitive) Credentials for authenticating with the MCP server. For static api_key, bearer_token, basic, authorization, and token modes, LiteLLM v1.98 reads the secret from auth_value; keys named token or api_key are ignored. OAuth modes use fields such as client_id, client_secret, token_endpoint_auth_method, and optional upstream_resource. Legacy token_exchange_endpoint, audience, subject_token_type, and token_exchange_profile keys remain accepted for existing HCL, but new configurations should use the canonical sibling arguments below. A canonical sibling and its legacy map key cannot be configured together. The resource keeps the complete map sensitive, while the singular data source may expose only LiteLLM''s separately reviewed upstream_resource scalar.'
+            credentials: '- (Map of String, Sensitive) Credentials for authenticating with the MCP server. For static api_key, bearer_token, basic, authorization, and token modes, LiteLLM reads the secret from auth_value; keys named token or api_key are ignored. OAuth modes use fields such as client_id, client_secret, token_endpoint_auth_method, and optional upstream_resource. Legacy token_exchange_endpoint, audience, subject_token_type, and token_exchange_profile keys remain accepted for existing HCL, but new configurations should use the canonical sibling arguments below. A canonical sibling and its legacy map key cannot be configured together. The resource keeps the complete map sensitive, while the singular data source may expose only LiteLLM''s separately reviewed upstream_resource scalar.'
             dcr_bridge: '- (Bool, Computed) Enables LiteLLM''s dynamic-client-registration bridge. true requires auth_type = "true_passthrough" or "oauth_delegate". Removing owned configuration sends null, which is distinct from an explicit false value.'
             delegate_auth_to_upstream: '- (Bool, Computed) Lets clients complete authentication directly with an upstream OAuth2 MCP server. true requires auth_type = "oauth2" and an explicit oauth2_flow = "authorization_code". The provider does not infer a safe interactive boundary from omitted or redacted credentials because LiteLLM can stamp an omitted M2M-shaped flow as client_credentials. Removing owned configuration restores false.'
             description: '- (String) A human-readable description of the MCP server.'
             env: '- (Map of String, Sensitive) Environment variables to set when running the MCP server.'
             env_vars: '- (List of Object, Computed, Sensitive) Ordered environment-variable definitions used by LiteLLM when interpolating ${NAME} references in static headers. name is required and must match [A-Za-z_][A-Za-z0-9_]*; names must be unique. value defaults to an empty string, scope defaults to global and accepts global or user, and description is optional. LiteLLM encrypts global values at rest. User-scoped values are admin placeholders; each user''s actual secret is managed through separate LiteLLM endpoints. An empty list is an explicit clear. API null/omission is treated as role masking and does not erase known state.'
             extra_headers: '- (List of String) Extra header names to forward/include in requests. This matches the LiteLLM API schema.'
-            field_ownership_generation: '- A non-sensitive computed generation for presence-aware ownership of MCP fields, including the v1.98 parity, advanced runtime, sensitive environment-variable, and canonical token-exchange additions. It forces Apply for ownership-only takeover or removal without changing identity.'
+            field_ownership_generation: '- A non-sensitive computed generation for presence-aware ownership of MCP fields, including the field-parity (issue #178), advanced runtime, sensitive environment-variable, and canonical token-exchange additions. It forces Apply for ownership-only takeover or removal without changing identity.'
             id: '- The unique identifier for the MCP server (same as server_id).'
             instructions: '- (String, Computed) Server instructions. An explicitly configured empty string is preserved; removing owned configuration sends null.'
             is_byok: '- (Bool, Computed) Enables LiteLLM''s per-user bring-your-own-key workflow. Per-user credentials use separate LiteLLM endpoints and are not stored in this resource. Removing owned configuration restores false.'
@@ -916,19 +939,19 @@ resources:
             mcp_info.mcp_server_cost_info: block to monitor spending on MCP tool usage.
             mcp_info.tool_name_to_cost_per_query: '- (Map of Float64, Optional) Per-tool cost overrides, mapping tool names to their cost per query.'
             mcp_info_clear_paths: '- (List of String, Optional, Sensitive) Canonical RFC 6901 object-member pointers that record explicit tombstones. Root pointers, array traversal, duplicates, equal paths, and ancestor/descendant conflicts are rejected.'
-            mcp_info_json: '- (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths.'
+            mcp_info_json: '- (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths. LiteLLM 1.106 adds computed is_public and is_public_explicit flags to every response''s mcp_info; they are derived from the public-server allowlist, not stored, so the provider ignores them and they cannot be managed through this attribute.'
             mcp_info_overrides_json: '- (String, Optional, Sensitive) A recursively selective non-null JSON object. Scalars, arrays, nested null, and nested empty objects are atomic owned values; a non-empty nested object owns only its recursively selected members.'
             mcp_info_ownership_generation: '- A non-sensitive computed generation that changes when MCP info ownership intent changes, including equal-value takeover. It forces Apply without making the resource ID unknown.'
             oauth_passthrough: '- (Bool, Computed) Enables upstream OAuth discovery and challenge passthrough for an unauthenticated server. true requires auth_type = "none" and an Authorization member in extra_headers (matched case-insensitively). Removing owned configuration restores false.'
-            oauth_scopes: '- (List of String, Sensitive) Write-only OAuth scopes stored by LiteLLM at credentials.scopes. LiteLLM v1.98 strips this member from every management response, so imports leave it null and data sources do not expose it. An explicit empty list clears owned scopes. Configure scopes only through this argument; credentials["scopes"] is rejected because the legacy credentials map cannot represent a native list.'
+            oauth_scopes: '- (List of String, Sensitive) OAuth scopes stored by LiteLLM at credentials.scopes. LiteLLM 1.104.0 returns this list to full proxy admins, and the provider verifies it after every create or scope change; LiteLLM 1.98 and restricted roles never return it, so the provider then relies on the successful write. Imports leave it null and data sources do not expose it. An explicit empty list clears owned scopes. Configure scopes only through this argument; credentials["scopes"] is rejected because the legacy credentials map cannot represent a native list.'
             oauth2_flow: '- (String, Computed) Stored OAuth2 flow: client_credentials or authorization_code. LiteLLM can stamp a flow when it is omitted; the provider adopts the returned value rather than inferring it locally. Removing owned configuration sends null.'
             registration_url: '- (String, Sensitive) OAuth2 dynamic client registration URL (used with oauth2 auth type).'
             server_id: '- (String, Computed, Forces Replacement) A create-only server identity. It must be a non-empty manageable path segment and cannot be ./.. or LiteLLM''s reserved all-team-mcpservers/all-proxy-mcpservers identities. When omitted, the provider selects a stable generated identity. Adding or changing a configured value replaces the resource; existing generated-ID configurations and imports can continue omitting it without replacement.'
             server_name: '- (String) An optional 1–128 character MCP tool-prefix name. When omitted, LiteLLM uses alias, then server_id, as the effective prefix fallback. Removing a configured name sends an explicit null.'
-            skip_url_validation: '- (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).'
+            skip_url_validation: '- (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).'
             source_url: '- (String, Computed) Informational source URL associated with the MCP server. Removing owned configuration sends null.'
             spec_path: '- (String, Sensitive) A LiteLLM-local path or HTTP(S) URL for an OpenAPI specification. It can satisfy the HTTP/SSE endpoint requirement without url; if both are set, LiteLLM uses url as the OpenAPI base URL.'
-            spec_version: '- (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.'
+            spec_version: '- (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.'
             static_headers: '- (Map of String, Sensitive) Static HTTP headers that are always included in requests.'
             subject_token_type: '- (String, Computed) Canonical RFC 8693 subject-token type for oauth2_token_exchange or oauth2_id_jag. Omission leaves LiteLLM''s runtime default in effect; the provider does not synthesize one.'
             timeout: '- (Float64, Computed) Finite timeout in seconds. A configured value must be greater than zero; omission/null restores LiteLLM''s runtime default.'
@@ -1137,6 +1160,30 @@ resources:
                   "custom_llm_provider": "openai",
                   "model_name": "typed-metadata"
                 }
+            - name: priced
+              manifest: |-
+                {
+                  "additional_litellm_params": {
+                    "cache_read_input_token_cost": "0.000000075"
+                  },
+                  "base_model": "gpt-4o-mini",
+                  "custom_llm_provider": "openai",
+                  "input_cost_per_million_tokens": 0.15,
+                  "model_name": "gpt-4o-mini-internal",
+                  "output_cost_per_million_tokens": 0.6
+                }
+            - name: gpt
+              manifest: |-
+                {
+                  "base_model": "gpt-4o",
+                  "custom_llm_provider": "openai",
+                  "lifecycle": [
+                    {
+                      "create_before_destroy": true
+                    }
+                  ],
+                  "model_name": "gpt-4o-internal"
+                }
         argumentDocs:
             '"****"': remain observable values; model_info does not apply a credential-mask heuristic.
             '"16384"': -> 16384, "0.75" -> 0.75)
@@ -1157,17 +1204,19 @@ resources:
             aws_secret_access_key: '- (Optional) string (Sensitive). AWS secret access key for AWS-based models.'
             aws_session_name: '- (Optional) string (Sensitive). AWS session name for cross-account access scenarios.'
             base_model: '- (Required) string. The actual model identifier from the provider (e.g., "gpt-4", "claude-2").'
+            cache_read_input_token_cost: or input_cost_per_token_above_200k_tokens, in additional_litellm_params or additional_litellm_params_json.
             custom_llm_provider: '- (Required) string. The LLM provider for this model (e.g., "openai", "anthropic", "azure", "bedrock").'
-            float64: or string coercion. LiteLLM v1.98 omits arbitrary top-level null members when serializing ModelInfo, so the provider rejects them before any request; place a null inside a nested object or array when its presence is significant. Integers remain exact. Decimal/exponent values must survive LiteLLM v1.98's Python-float request/persistence round trip exactly; lossy values such as 1.0000000000000001 are rejected before any request instead of causing perpetual drift.
+            float64: or string coercion. LiteLLM omits arbitrary top-level null members when serializing ModelInfo, so the provider rejects them before any request; place a null inside a nested object or array when its presence is significant. Integers remain exact. Decimal/exponent values must survive LiteLLM's Python-float request/persistence round trip exactly; lossy values such as 1.0000000000000001 are rejected before any request instead of causing perpetual drift.
             id: '- The ID of the model configuration.'
             input_cost_per_million_tokens: '- (Optional) float. Cost per million input tokens. The provider converts this to a per-token cost sent to the API.'
             input_cost_per_pixel: '- (Optional) float. Cost applied per input pixel for models that charge by image size. Removing an owned value replaces the model.'
             input_cost_per_second: '- (Optional) float. Cost applied per input second for audio/transcription models. Removing an owned value replaces the model.'
-            litellm_credential_name: '- (Optional) string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration.'
+            litellm_credential_name: '- (Optional) string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration. Removing it detaches the credential in place. The provider sends an empty string, which LiteLLM 1.98.0 stores as the cleared value; LiteLLM 1.104.0 rejects that before any write and detaches only for an explicit null, so the provider then retries once with null.'
             litellm_params: payload sent to the API.
+            max_input_tokens: 'and max_output_tokens belong in model_info: LiteLLM 1.104.0 reads configured token limits from the deployment''s model_info. Set them with additional_model_info or additional_model_info_json, not here.'
             max_tokens: ', supports_*, litellm_provider, …) into /model/info responses; those derived fields are ignored on read so they never appear as drift, and they are not captured on import.'
             merge_reasoning_content_in_choices: '- (Optional) boolean. When set to true, merges reasoning content into the model''s choices.'
-            mode: '- (Optional) string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM v1.98 keeps this request field extensible rather than declaring an endpoint enum; common values include:'
+            mode: '- (Optional) string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM keeps this request field extensible rather than declaring an endpoint enum; common values include:'
             model_api_base: '- (Optional) string. The base URL for the model provider''s API.'
             model_api_key: '- (Optional) string (Sensitive). The API key for the underlying model provider.'
             model_info: during updates, so replacement ensures removed capability metadata is not silently retained.
@@ -1177,10 +1226,10 @@ resources:
             output_cost_per_second: '- (Optional) float. Cost applied per output second for audio/transcription models. Removing an owned value replaces the model.'
             reasoning_effort: '- (Optional) string. Configures the provider-specific reasoning effort level. Common values are:'
             rpm: '- (Optional) integer. Requests per minute limit for this model. Zero is a valid configured limit; it does not mean "unset." Removing an owned value replaces the model.'
-            team_id: '- (Optional) string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM v1.98 does not provide a reliable in-place detach operation.'
+            team_id: '- (Optional) string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM does not provide a reliable in-place detach operation.'
             thinking_budget_tokens: '- (Optional) integer. Sets the token budget for the model''s thinking capability. Default: 1024. Note: this field is only relevant when thinking_enabled = true.'
             thinking_enabled: '- (Optional) boolean. Enables the model''s thinking capability. Default: false.'
-            tier: '- (Optional) string. The usage tier for this model. LiteLLM v1.98 accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".'
+            tier: '- (Optional) string. The usage tier for this model. LiteLLM accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".'
             tpm: '- (Optional) integer. Tokens per minute limit for this model. Zero is a valid configured limit; it does not mean "unset." Removing an owned value replaces the model.'
             vertex_credentials: '- (Optional) string. Vertex credentials (JSON string or path depending on your setup).'
             vertex_location: '- (Optional) string. Vertex AI location (e.g., us-central1).'
@@ -1243,12 +1292,12 @@ resources:
             /v2/organization/{id}: merge-patch endpoint with explicit null clears. Duration changes also recompute, or clear, the server reset timestamp.
             blocked: '- (Bool, Deprecated) Compatibility-only. false is a no-op; new true configuration is rejected.'
             budget_duration: '- (String) Reset duration such as "30d", "1h", or "7d".'
-            budget_id: '- (String) Existing budget to use during creation. Reassociating an existing organization is blocked because v1.98 has no safe convergent reassociation lifecycle.'
-            budget_reset_at: is server-managed and is not exposed by the v1.98 organization response model. The provider initializes it when a configured duration is created and updates it when duration changes.
+            budget_id: '- (String) Existing budget to use during creation. Reassociating an existing organization is blocked because LiteLLM has no safe convergent reassociation lifecycle.'
+            budget_reset_at: is server-managed and is not exposed by the LiteLLM organization response model. The provider initializes it when a configured duration is created and updates it when duration changes.
             created_at: '- Creation timestamp.'
             id: '- Organization ID, equal to organization_id.'
             litellm_budget_table: ; similarly named top-level fields are not authoritative. Structured model_max_budget is deferred because its GenericBudgetConfig values cannot be represented accurately as map(float64).
-            max_budget: '- (Float64) Hard budget limit.'
+            max_budget: '- (Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.'
             max_parallel_requests: '- (Int64) Concurrent request limit.'
             metadata: '- (Map of String) Organization metadata. Use jsonencode() for complex object or array values; scalar-looking strings retain string identity.'
             metadata_json: '- (String, Sensitive) Non-null JSON object for lossless heterogeneous metadata. Top-level keys cannot overlap metadata, model_rpm_limit, or model_tpm_limit. Configuring it during create requires organization_id.'
@@ -1289,17 +1338,26 @@ resources:
                 {
                   "organization_id": "${litellm_organization.company.id}",
                   "role": "internal_user_viewer",
-                  "user_email": "viewer@example.com"
+                  "user_email": "${litellm_user.viewer.user_email}",
+                  "user_id": "${litellm_user.viewer.user_id}"
                 }
               references:
                 organization_id: litellm_organization.company.id
+                user_email: litellm_user.viewer.user_email
+                user_id: litellm_user.viewer.user_id
+              dependencies:
+                litellm_user.viewer: |-
+                    {
+                      "user_email": "viewer@example.com",
+                      "user_id": "viewer-user"
+                    }
         argumentDocs:
             id: '- Canonical composite membership ID in organization_id:user_id form.'
-            max_budget_in_organization: '- (Optional) Maximum spend for this user within the organization. LiteLLM v1.98.0 declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.'
+            max_budget_in_organization: '- (Optional) Maximum spend for this user within the organization. LiteLLM declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.'
             organization_id: '- (Required, ForceNew) Organization ID.'
-            role: '- (Required) Organization-scoped role. LiteLLM v1.98.0 accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.'
-            user_email: '- (Optional, ForceNew) Email used to resolve or create the user. Once a user_id is resolved, this resource does not manage changes to the user''s email.'
-            user_id: '- (Optional, Computed, ForceNew) User ID to resolve or create. At least one of user_id and user_email must be a non-empty known value. When both are configured, LiteLLM looks up user_id first, then falls back to an existing user_email if that ID does not exist. If the fallback resolves a different canonical ID, the provider retains that membership in state and reports the mismatch rather than losing the created object.'
+            role: '- (Required) Organization-scoped role. LiteLLM accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.'
+            user_email: '- (Optional, ForceNew) Email used to resolve the user. Because of the LiteLLM limitation above, configure it only together with the user_id of an existing user. Once a user_id is resolved, this resource does not manage changes to the user''s email.'
+            user_id: '- (Optional, Computed, ForceNew) User ID to resolve or create. At least one of user_id and user_email must be a non-empty known value. When both are configured, LiteLLM looks up user_id first and falls back to user_email only if that ID does not exist; see the limitation above for that fallback. If the fallback resolves a different canonical ID, the provider retains that membership in state and reports the mismatch rather than losing the created object.'
         importStatements:
             - terraform import litellm_organization_member.example '<organization_id>:<user_id>'
     litellm_project:
@@ -1367,26 +1425,27 @@ resources:
             /project/update: calls _check_team_project_limits before updating the related budget row, enforcing parent-team model, hard-budget, TPM, and RPM constraints. Every non-null budget change is sent through that route; the provider never uses /budget/update as an unchecked shortcut for a positive change.
             blocked: '- (Optional Bool) Whether the project is blocked.'
             budget_duration: '- (Optional String) Reset duration such as "30d" or "1h".'
-            budget_id: '- (Optional String) Existing budget to associate during creation. Reassociation after creation is blocked because v1.98 cannot converge it safely.'
-            budget_reset_at: is not exposed by the v1.98 project response model, and /project/update does not recompute it. The provider initializes it after create and, after validating a non-null duration through /project/update, replays only that duration through /budget/update to update the reset schedule. Duration clears send both budget_duration = null and budget_reset_at = null.
+            budget_id: '- (Optional String) Existing budget to associate during creation. Reassociation after creation is blocked because LiteLLM cannot converge it safely.'
+            budget_reset_at: is not exposed by the LiteLLM project response model, and /project/update does not recompute it. The provider initializes it after create and, after validating a non-null duration through /project/update, replays only that duration through /budget/update to update the reset schedule. Duration clears send both budget_duration = null and budget_reset_at = null.
             created_at: / updated_at - Creation and update timestamps.
             created_by: / updated_by - Creating and last-updating users.
             description: '- (Optional) Project description.'
             id: '- Project ID.'
             litellm_budget_table: ; similarly named top-level fields are ignored. Unconfigured structured model_max_budget values are not exposed through the legacy map(float64) attribute.
-            max_budget: '- (Optional Float64) Hard budget limit.'
+            max_budget: '- (Optional Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.'
             max_parallel_requests: '- (Optional Int64) Concurrent request limit.'
             metadata: '- (Optional Map of String) Legacy metadata map; use jsonencode() for historically supported object and array values.'
             metadata_json: '- (Optional, Sensitive String) Non-null JSON object for lossless heterogeneous metadata. Its top-level keys cannot overlap metadata, tags, model_rpm_limit, or model_tpm_limit.'
-            model_max_budget: '- (Optional Map of Float64) Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM v1.98 requires structured GenericBudgetConfig objects.'
+            model_max_budget: '- (Optional Map of Float64) Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM requires structured GenericBudgetConfig objects.'
             model_rpm_limit: '- (Optional Map of Int64) Per-model RPM limits stored in metadata.'
             model_tpm_limit: '- (Optional Map of Int64) Per-model TPM limits stored in metadata.'
             models: '- (Optional List of String) Accessible models. Configure [] to clear.'
             project_alias: '- (Optional) Human-friendly project name.'
             rpm_limit: '- (Optional Int64) Requests-per-minute limit.'
             soft_budget: '- (Optional Float64) Alert threshold.'
-            tags: '- (Optional List of String) Tags. LiteLLM v1.98 stores them in project metadata, and the provider reads that location authoritatively.'
+            tags: '- (Optional List of String) Tags. LiteLLM stores them in project metadata, and the provider reads that location authoritatively.'
             team_id: '- (Required, ForceNew) Parent team ID.'
+            tpd_limit: '- (Optional Int64) Tokens-per-day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects (it enforces tpd_limit only for batch submissions, at key and team scope). Removing it clears the limit.'
             tpm_limit: '- (Optional Int64) Tokens-per-minute limit.'
         importStatements:
             - terraform import litellm_project.example <project-id>
@@ -1440,8 +1499,8 @@ resources:
             ignore_prompt_manager_optional_params: '- (Optional) When true, ignores optional parameters specified in the prompt manager.'
             prompt_id: '- (Required, ForceNew) Unique identifier for the prompt. Changing this forces creation of a new resource.'
             prompt_integration: '- (Required) The prompt integration type (e.g., "dotprompt").'
-            prompt_type: '- (Optional) The prompt definition location. LiteLLM v1.98 accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because v1.98 cannot update or delete them, while existing/imported config prompts remain readable.'
-            prompt_type = "config": is accepted by LiteLLM but config prompts cannot be updated or deleted through v1.98 management APIs. Existing config prompts are therefore read/import-only and destroy safely retains state when LiteLLM refuses deletion; use db (the default) for managed resources.
+            prompt_type: '- (Optional) The prompt definition location. LiteLLM accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because LiteLLM cannot update or delete them, while existing/imported config prompts remain readable.'
+            prompt_type = "config": is accepted by LiteLLM but config prompts cannot be updated or deleted through LiteLLM management APIs. Existing config prompts are therefore read/import-only and destroy safely retains state when LiteLLM refuses deletion; use db (the default) for managed resources.
             provider_specific_query_params: '- (Optional) Provider-specific query parameters to pass through.'
             proxy_admin: ; reads require an admin-view role. Prompt management is not Enterprise-license gated but database-backed writes require LiteLLM database support.
             updated_at: '- Last-update timestamp of the selected latest version.'
@@ -1556,7 +1615,7 @@ resources:
         argumentDocs:
             /tag/new: can return an error after writing the tag, and a concurrent actor can create the same name between existence check and POST. If create ownership or configured read-back cannot be confirmed, a generated budget changes during reset initialization, or a dedicated-budget attachment cannot be confirmed, Terraform retains uncertainty-marked partial state and blocks refresh removal, update, and deletion. Verify ownership, remove that state entry without destroying the remote tag, and import explicitly to resume management.
             budget_duration: '- (Optional, Computed) Duration for the budget period (e.g., "30d", "7d", "1h").'
-            budget_id: '- (Optional, Computed) Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM v1.98.'
+            budget_id: '- (Optional, Computed) Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM.'
             description: '- (Optional) Description of the tag''s purpose.'
             id: '- The identifier of the tag.'
             litellm_tags: .
@@ -1691,7 +1750,8 @@ resources:
                   "team_alias": "resilient-team"
                 }
         argumentDocs:
-            '"key"': and "team" for the limit-type attributes. LiteLLM v1.98 rejects those values in NewTeamRequest, and UpdateTeamRequest has no limit-type fields. The attributes are therefore create-only and force replacement when added, changed, or removed. Existing imported/read state is not rewritten by schema validation, but explicit configuration must use one of the two supported throughput literals.
+            '"key"': and "team" for the limit-type attributes. LiteLLM rejects those values in NewTeamRequest, and UpdateTeamRequest has no limit-type fields. The attributes are therefore create-only and force replacement when added, changed, or removed. Existing imported/read state is not rewritten by schema validation, but explicit configuration must use one of the two supported throughput literals.
+            /team/new: 'gets HTTP 403 when it reads the new team back. The create then fails with Team Not Readable With Provider Credential and Terraform keeps the new team''s ID in state. Switch to a credential that can read the team (for example a proxy admin key), run terraform untaint on the resource (Terraform taints a resource whose create reported an error), and plan again: the team is confirmed without being created twice.'
             access_group_ids: '- (Optional, Computed) Unordered set of access group IDs associated with the team. Use [] to detach all groups.'
             blocked: '- (Optional) Whether the team is blocked from making requests.'
             budget_duration: '- (Optional) Recurring team budget reset interval. Use a positive integer followed by s, m, h, d, or w (for example, 30d, 24h, or 1w); one of the exact aliases hourly, daily, weekly, or monthly; or exactly 1mo. Zero values, other month counts such as 2mo or 12mo, case variants, and malformed aliases or units are rejected.'
@@ -1702,7 +1762,7 @@ resources:
             id: '- The Terraform resource identifier. It always matches team_id.'
             litellm_team_member: resource. See the litellm_team_member resource documentation for details on managing team membership.
             max_budget: '- (Optional) Maximum budget allocated to the team.'
-            metadata: '- (Optional) Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays.'
+            metadata: '- (Optional) Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays. Booleans and numbers stored by LiteLLM (for example disable_global_guardrails = true, which the LiteLLM admin UI writes) are read as their JSON text ("true"), but this map always writes strings. To send a real boolean or number, manage that key with metadata_json. A configured string such as "true" that matches a remote boolean true shows no drift, but the next metadata update writes it back as the string "true", which LiteLLM''s boolean checks (for example disable_global_guardrails) do not honor.'
             metadata_json: '- (Optional, Sensitive) Non-null JSON object for lossless heterogeneous metadata. Its top-level keys cannot overlap legacy, dedicated, or server-owned metadata roots.'
             model: '- (Required) The primary model name to configure fallbacks for.'
             model_aliases: '- (Optional) A map of alias names to model names.'
@@ -1713,7 +1773,7 @@ resources:
             prompts: '- (Optional) List of prompt identifiers associated with the team.'
             router_settings: '- (Optional) Router settings for the team, including fallback configurations. These override global fallback settings for requests made with this team''s keys. Resolution order: Key > Team > Global. Contains the following nested attributes:'
             rpm_limit: '- (Optional) Requests per minute limit for the team.'
-            rpm_limit_type: '- (Optional, Forces replacement) Create-only RPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.'
+            rpm_limit_type: '- (Optional, Forces replacement) Create-only RPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.'
             tags: '- (Optional) List of tags for the team. Requires LiteLLM Enterprise license.'
             team_alias: '- (Required) A human-readable alias for the team.'
             team_id: '- (Optional, Computed, Forces replacement) Stable LiteLLM team identifier. Supply a predetermined value for external identity or JWT group mapping, or omit it to let the provider generate a UUID.'
@@ -1722,8 +1782,9 @@ resources:
             team_member_permissions: '- (Optional) List of permissions granted to team members.'
             team_member_rpm_limit: '- (Optional) Default requests per minute limit for each team member.'
             team_member_tpm_limit: '- (Optional) Default tokens per minute limit for each team member.'
+            tpd_limit: '- (Optional) Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.'
             tpm_limit: '- (Optional) Tokens per minute limit for the team.'
-            tpm_limit_type: '- (Optional, Forces replacement) Create-only TPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.'
+            tpm_limit_type: '- (Optional, Forces replacement) Create-only TPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.'
         importStatements:
             - terraform import litellm_team.example <team-id>
     litellm_team_block:
@@ -1784,15 +1845,15 @@ resources:
                 team_id: litellm_team.engineering.id
         argumentDocs:
             /team/member_add: can create another budget row.
-            /team/member_delete: first requires the missing roster identity and cannot remove the orphan.
+            /team/member_delete: first requires the missing roster identity and cannot remove the orphan. LiteLLM 1.104.0 removes the orphan row only when the user's teams list still names the team; the provider does not rely on that.
             /team/member_update: can return 2xx and mutate budget data without restoring members_with_roles.
             budget_duration: '- (Optional) Recurring member-budget reset interval. Use a positive integer followed by s, m, h, d, or w; one of hourly, daily, weekly, or monthly; or exactly 1mo. Removing a configured duration sends explicit JSON null.'
             id: '- Stable canonical membership identifier in natural team_id:user_id form. Lifecycle code uses the separately stored identity attributes, so colons inside a versioned-import team ID do not make read or destroy ambiguous.'
             max_budget_in_team: '- (Optional) Maximum member budget. Removing a previously configured value sends explicit JSON null to the native update endpoint.'
             members_with_roles: is authoritative for membership role and email-to-ID correlation.
-            role: '- (Required) Team role. LiteLLM v1.98 accepts exactly admin or user.'
+            role: '- (Required) Team role. LiteLLM accepts exactly admin or user.'
             team_id: '- (Required, Forces replacement) Team ID.'
-            team_info.metadata["team_member_budget_id"]: default is intentionally roster-only. In that exact budgetless shape, an empty updated_team_memberships add response and no later membership row are healthy complete state. Create, refresh, import, and role changes converge from the roster alone.
+            team_info.metadata["team_member_budget_id"]: default only in the roster. In that exact budgetless shape, an empty updated_team_memberships add response and no later membership row are healthy complete state. Create, refresh, import, and role changes converge from the roster alone. LiteLLM 1.104.0 also writes a membership row without a budget for such a member; that shape is also complete.
             team_memberships: and its nested budget relation are authoritative when a member budget exists.
             user_email: '- (Optional) Email representation used to resolve and correlate team-roster identity. At least one identity must be set. Matching is case-insensitive. This resource does not manage or update the user''s account email; an account response can disprove a conflicting identity during preflight, but it is not copied into this argument.'
             user_id: '- (Optional, Computed, Forces replacement when a configured canonical value changes) User ID. At least one of user_id or user_email must be set. An email-only create records the canonical ID in state.'
@@ -1857,7 +1918,7 @@ resources:
             member.user_email: '- (Optional) User email. At least one identity field must be non-empty.'
             member.user_id: '- (Optional, Computed) User ID. At least one identity field must be non-empty. For an email-only block, the provider records LiteLLM''s canonical ID in state after a successful add or authoritative roster read; it does not add the ID to configuration.'
             team_id: '- (Required, Forces replacement) Team ID.'
-            team_info.metadata["team_member_budget_id"]: ; it is never inferred from team_id. Before a budget write, the provider groups every team_memberships.budget_id reference, including membership-only and unrelated rows. It refuses a historical row shared with an unrelated member, updates a compatible all-owned historical group once in deterministic order, and rejects a shared group whose retained desired state is incompatible. Updating the current metadata-identified default is safe because v1.98 clones only the selected member to a private budget row.
+            team_info.metadata["team_member_budget_id"]: ; it is never inferred from team_id. Before a budget write, the provider groups every team_memberships.budget_id reference, including membership-only and unrelated rows. It refuses a historical row shared with an unrelated member, updates a compatible all-owned historical group once in deterministic order, and rejects a shared group whose retained desired state is incompatible. Updating the current metadata-identified default is safe because LiteLLM clones only the selected member to a private budget row.
         importStatements:
             - |-
               terraform import litellm_team_member_add.example \
@@ -1913,12 +1974,12 @@ resources:
         argumentDocs:
             access_agent_ids: '- (Optional) Agent IDs this access group grants access to.'
             access_group_id: '- Access group ID.'
-            access_group_ids: ', calls the public v1.98 /key/update API with the normalized hash and the full list minus only this group, and verifies that every unrelated group was preserved. If the server does not support that exact operation, Terraform retains the resource identity, reports an error, and requires operator repair rather than broadening authorization.'
+            access_group_ids: ', calls the public /key/update API with the normalized hash and the full list minus only this group, and verifies that every unrelated group was preserved. If the server does not support that exact operation, Terraform retains the resource identity, reports an error, and requires operator repair rather than broadening authorization.'
             access_group_name: '- (Required) Display name of the access group.'
             access_mcp_server_ids: '- (Optional) MCP server IDs this access group grants access to.'
             access_model_names: '- (Optional) Model names this access group grants access to.'
             assigned_key_ids: '- (Optional) Key membership as a Terraform list(string). Prefer litellm_key.<name>.id, which uses sha256:<64-hex>. Valid bare hashes, prefixed hashes, uppercase hexadecimal digits, and their historical representations remain accepted. Raw API keys and malformed values are rejected without being hashed.'
-            assigned_team_ids: '- (Optional) Team IDs assigned to this access group.'
+            assigned_team_ids: '- (Optional) Team IDs assigned to this access group. From LiteLLM 1.104.0 the API reports this list as computed: the stored team IDs, minus deleted teams, plus every team whose own access_group_ids includes this group. Manage a team link from one side only, either here or through litellm_team.access_group_ids. If a team links itself while this attribute is configured without it (including []), every plan shows a change that cannot converge. LiteLLM also rejects unknown team IDs with HTTP 400.'
             created_at: '- Timestamp when the access group was created.'
             created_by: '- User who created the access group.'
             description: '- (Optional) Description of the access group.'
@@ -1977,13 +2038,13 @@ resources:
             models: '- (Optional) List of model names the user is allowed to use.'
             rpm_limit: '- (Optional) Requests per minute limit for the user.'
             send_invite_email: '- (Optional, Write-only) Requests an asynchronous invitation for each successful user Create request. Requires a syntactically valid user_email. It is never persisted, read back, imported, or sent during Update; a successful apply does not confirm email delivery. Replacement can request another invitation. Requires Terraform or compatible OpenTofu 1.11+ when configured.'
-            team: and customer are values of LiteLLM's broader stored-role enum, but they are not accepted by the v1.98 internal-user create/update request models. An existing configuration that explicitly uses either value now receives a plan-time error; choose one of the four internal-user endpoint roles or manage that identity through the appropriate LiteLLM endpoint. Imported/read state is not rewritten by the configuration validator.
+            team: and customer are values of LiteLLM's broader stored-role enum, but they are not accepted by the LiteLLM internal-user create/update request models. An existing configuration that explicitly uses either value now receives a plan-time error; choose one of the four internal-user endpoint roles or manage that identity through the appropriate LiteLLM endpoint. Imported/read state is not rewritten by the configuration validator.
             teams: '- (Optional) Unique team IDs the user belongs to. Membership order is not significant. Updates reconcile additions and removals through LiteLLM''s team-member endpoints.'
             tpm_limit: '- (Optional) Tokens per minute limit for the user.'
             user_alias: '- (Optional) A human-readable alias for the user.'
             user_email: '- (Optional) The email address of the user.'
             user_id: '- (Optional, ForceNew) A unique identifier for the user. If omitted, a UUID is generated by LiteLLM. Changing this value forces the resource to be recreated.'
-            user_role: '- (Optional) The role assigned to the internal user. LiteLLM v1.98 /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.'
+            user_role: '- (Optional) The role assigned to the internal user. LiteLLM /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.'
         importStatements:
             - terraform import litellm_user.example <user-id>
     litellm_vector_store:
@@ -2017,7 +2078,7 @@ resources:
             created_at: '- The timestamp when the vector store was created.'
             custom_llm_provider: '- (Required) The LLM provider for the vector store. Supported values: bedrock, openai, azure, vertex_ai, pgvector.'
             id: '- The internal resource identifier.'
-            litellm_credential_name: '- (Optional) The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM v1.98 does not accept this field on update, so changing or removing an owned value replaces the vector store.'
+            litellm_credential_name: '- (Optional) The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM does not accept this field on update, so changing or removing an owned value replaces the vector store.'
             litellm_params: '- (Optional, Sensitive) A map of string key-value pairs containing additional LiteLLM-specific parameters. LiteLLM may redact credential-bearing values on read; Terraform preserves recognized masks only when prior owned values exist. Changing or removing this create-only map replaces the vector store.'
             vector_store_description: '- (Optional) A human-readable description of the vector store. Removing it sends an explicit empty-string update.'
             vector_store_id: '- The unique identifier assigned to the vector store by LiteLLM.'

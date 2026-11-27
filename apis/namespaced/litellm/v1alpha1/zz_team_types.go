@@ -106,7 +106,7 @@ type TeamInitParameters struct {
 	// Maximum budget for the team.
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
-	// Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays.
+	// Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays. Booleans and numbers stored by LiteLLM (for example disable_global_guardrails = true, which the LiteLLM admin UI writes) are read as their JSON text ("true"), but this map always writes strings. To send a real boolean or number, manage that key with metadata_json. A configured string such as "true" that matches a remote boolean true shows no drift, but the next metadata update writes it back as the string "true", which LiteLLM's boolean checks (for example disable_global_guardrails) do not honor.
 	// Arbitrary metadata for the team.
 	// +mapType=granular
 	Metadata map[string]*string `json:"metadata,omitempty" tf:"metadata,omitempty"`
@@ -158,8 +158,8 @@ type TeamInitParameters struct {
 	// Requests per minute limit for the team.
 	RpmLimit *float64 `json:"rpmLimit,omitempty" tf:"rpm_limit,omitempty"`
 
-	// Create-only RPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-	// Create-only RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+	// Create-only RPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+	// Create-only RPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
 	RpmLimitType *string `json:"rpmLimitType,omitempty" tf:"rpm_limit_type,omitempty"`
 
 	// List of tags for the team. Requires LiteLLM Enterprise license.
@@ -194,12 +194,16 @@ type TeamInitParameters struct {
 	// Default TPM limit for team members.
 	TeamMemberTpmLimit *float64 `json:"teamMemberTpmLimit,omitempty" tf:"team_member_tpm_limit,omitempty"`
 
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+	// Tokens per day limit for the team. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
+
 	// Tokens per minute limit for the team.
 	// Tokens per minute limit for the team.
 	TpmLimit *float64 `json:"tpmLimit,omitempty" tf:"tpm_limit,omitempty"`
 
-	// Create-only TPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-	// Create-only TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+	// Create-only TPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+	// Create-only TPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
 	TpmLimitType *string `json:"tpmLimitType,omitempty" tf:"tpm_limit_type,omitempty"`
 }
 
@@ -229,7 +233,7 @@ type TeamObservation struct {
 	// Maximum budget for the team.
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
-	// Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays.
+	// Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays. Booleans and numbers stored by LiteLLM (for example disable_global_guardrails = true, which the LiteLLM admin UI writes) are read as their JSON text ("true"), but this map always writes strings. To send a real boolean or number, manage that key with metadata_json. A configured string such as "true" that matches a remote boolean true shows no drift, but the next metadata update writes it back as the string "true", which LiteLLM's boolean checks (for example disable_global_guardrails) do not honor.
 	// Arbitrary metadata for the team.
 	// +mapType=granular
 	Metadata map[string]*string `json:"metadata,omitempty" tf:"metadata,omitempty"`
@@ -268,8 +272,8 @@ type TeamObservation struct {
 	// Requests per minute limit for the team.
 	RpmLimit *float64 `json:"rpmLimit,omitempty" tf:"rpm_limit,omitempty"`
 
-	// Create-only RPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-	// Create-only RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+	// Create-only RPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+	// Create-only RPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
 	RpmLimitType *string `json:"rpmLimitType,omitempty" tf:"rpm_limit_type,omitempty"`
 
 	// List of tags for the team. Requires LiteLLM Enterprise license.
@@ -304,12 +308,16 @@ type TeamObservation struct {
 	// Default TPM limit for team members.
 	TeamMemberTpmLimit *float64 `json:"teamMemberTpmLimit,omitempty" tf:"team_member_tpm_limit,omitempty"`
 
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+	// Tokens per day limit for the team. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
+
 	// Tokens per minute limit for the team.
 	// Tokens per minute limit for the team.
 	TpmLimit *float64 `json:"tpmLimit,omitempty" tf:"tpm_limit,omitempty"`
 
-	// Create-only TPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-	// Create-only TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+	// Create-only TPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+	// Create-only TPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
 	TpmLimitType *string `json:"tpmLimitType,omitempty" tf:"tpm_limit_type,omitempty"`
 }
 
@@ -341,7 +349,7 @@ type TeamParameters struct {
 	// +kubebuilder:validation:Optional
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
-	// Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays.
+	// Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays. Booleans and numbers stored by LiteLLM (for example disable_global_guardrails = true, which the LiteLLM admin UI writes) are read as their JSON text ("true"), but this map always writes strings. To send a real boolean or number, manage that key with metadata_json. A configured string such as "true" that matches a remote boolean true shows no drift, but the next metadata update writes it back as the string "true", which LiteLLM's boolean checks (for example disable_global_guardrails) do not honor.
 	// Arbitrary metadata for the team.
 	// +kubebuilder:validation:Optional
 	// +mapType=granular
@@ -403,8 +411,8 @@ type TeamParameters struct {
 	// +kubebuilder:validation:Optional
 	RpmLimit *float64 `json:"rpmLimit,omitempty" tf:"rpm_limit,omitempty"`
 
-	// Create-only RPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-	// Create-only RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+	// Create-only RPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+	// Create-only RPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
 	// +kubebuilder:validation:Optional
 	RpmLimitType *string `json:"rpmLimitType,omitempty" tf:"rpm_limit_type,omitempty"`
 
@@ -448,13 +456,18 @@ type TeamParameters struct {
 	// +kubebuilder:validation:Optional
 	TeamMemberTpmLimit *float64 `json:"teamMemberTpmLimit,omitempty" tf:"team_member_tpm_limit,omitempty"`
 
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+	// Tokens per day limit for the team. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+	// +kubebuilder:validation:Optional
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
+
 	// Tokens per minute limit for the team.
 	// Tokens per minute limit for the team.
 	// +kubebuilder:validation:Optional
 	TpmLimit *float64 `json:"tpmLimit,omitempty" tf:"tpm_limit,omitempty"`
 
-	// Create-only TPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-	// Create-only TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+	// Create-only TPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+	// Create-only TPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
 	// +kubebuilder:validation:Optional
 	TpmLimitType *string `json:"tpmLimitType,omitempty" tf:"tpm_limit_type,omitempty"`
 }

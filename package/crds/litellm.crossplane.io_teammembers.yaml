@@ -85,7 +85,7 @@ spec:
                     type: number
                   role:
                     description: |-
-                      Team role. LiteLLM v1.98 accepts exactly admin or user.
+                      Team role. LiteLLM accepts exactly admin or user.
                       Role in the team (admin or user).
                     type: string
                   teamId:
@@ -277,7 +277,7 @@ spec:
                     type: number
                   role:
                     description: |-
-                      Team role. LiteLLM v1.98 accepts exactly admin or user.
+                      Team role. LiteLLM accepts exactly admin or user.
                       Role in the team (admin or user).
                     type: string
                   userEmail:
@@ -400,7 +400,7 @@ spec:
                     type: number
                   role:
                     description: |-
-                      Team role. LiteLLM v1.98 accepts exactly admin or user.
+                      Team role. LiteLLM accepts exactly admin or user.
                       Role in the team (admin or user).
                     type: string
                   teamId:

@@ -264,7 +264,7 @@ spec:
                     type: array
                   assignedTeamIds:
                     description: |-
-                      Team IDs assigned to this access group.
+                      Team IDs assigned to this access group. From LiteLLM 1.104.0 the API reports this list as computed: the stored team IDs, minus deleted teams, plus every team whose own access_group_ids includes this group. Manage a team link from one side only, either here or through litellm_team.access_group_ids. If a team links itself while this attribute is configured without it (including []), every plan shows a change that cannot converge. LiteLLM also rejects unknown team IDs with HTTP 400.
                       Team IDs assigned to this access group.
                     items:
                       type: string
@@ -557,7 +557,7 @@ spec:
                     type: array
                   assignedTeamIds:
                     description: |-
-                      Team IDs assigned to this access group.
+                      Team IDs assigned to this access group. From LiteLLM 1.104.0 the API reports this list as computed: the stored team IDs, minus deleted teams, plus every team whose own access_group_ids includes this group. Manage a team link from one side only, either here or through litellm_team.access_group_ids. If a team links itself while this attribute is configured without it (including []), every plan shows a change that cannot converge. LiteLLM also rejects unknown team IDs with HTTP 400.
                       Team IDs assigned to this access group.
                     items:
                       type: string
@@ -782,7 +782,7 @@ spec:
                     type: array
                   assignedTeamIds:
                     description: |-
-                      Team IDs assigned to this access group.
+                      Team IDs assigned to this access group. From LiteLLM 1.104.0 the API reports this list as computed: the stored team IDs, minus deleted teams, plus every team whose own access_group_ids includes this group. Manage a team link from one side only, either here or through litellm_team.access_group_ids. If a team links itself while this attribute is configured without it (including []), every plan shows a change that cannot converge. LiteLLM also rejects unknown team IDs with HTTP 400.
                       Team IDs assigned to this access group.
                     items:
                       type: string

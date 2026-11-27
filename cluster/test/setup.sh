@@ -13,6 +13,10 @@ ${KUBECTL} -n crossplane-system create secret generic model-credentials --from-l
 echo "Creating the key token secret referenced by the KeyBlock example..."
 ${KUBECTL} -n crossplane-system create secret generic example-key-connection --from-literal=attribute.key="${UPTEST_LITELLM_KEY_TOKEN:-sk-placeholder}" --dry-run=client -o yaml | ${KUBECTL} apply -f -
 
+echo "Creating the secrets referenced by the MCPServer and JWTKeyMapping examples..."
+${KUBECTL} -n crossplane-system create secret generic mcp-server-url --from-literal=url="${UPTEST_MCP_SERVER_URL:-https://mcp.example.com/mcp}" --dry-run=client -o yaml | ${KUBECTL} apply -f -
+${KUBECTL} -n crossplane-system create secret generic jwt-claim-value --from-literal=value="${UPTEST_JWT_CLAIM_VALUE:-example-claim-value}" --dry-run=client -o yaml | ${KUBECTL} apply -f -
+
 echo "Waiting until provider is healthy..."
 ${KUBECTL} wait provider.pkg --all --for condition=Healthy --timeout 5m
 

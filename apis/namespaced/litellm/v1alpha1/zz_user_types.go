@@ -69,8 +69,8 @@ type UserInitParameters struct {
 	// The user's email address.
 	UserEmail *string `json:"userEmail,omitempty" tf:"user_email,omitempty"`
 
-	// The role assigned to the internal user. LiteLLM v1.98 /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
-	// The user's role. LiteLLM v1.98 user create/update accepts proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
+	// The role assigned to the internal user. LiteLLM /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
+	// The user's role. LiteLLM user create/update accepts proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
 	UserRole *string `json:"userRole,omitempty" tf:"user_role,omitempty"`
 }
 
@@ -124,8 +124,8 @@ type UserObservation struct {
 	// The user's email address.
 	UserEmail *string `json:"userEmail,omitempty" tf:"user_email,omitempty"`
 
-	// The role assigned to the internal user. LiteLLM v1.98 /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
-	// The user's role. LiteLLM v1.98 user create/update accepts proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
+	// The role assigned to the internal user. LiteLLM /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
+	// The user's role. LiteLLM user create/update accepts proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
 	UserRole *string `json:"userRole,omitempty" tf:"user_role,omitempty"`
 }
 
@@ -196,8 +196,8 @@ type UserParameters struct {
 	// +kubebuilder:validation:Optional
 	UserEmail *string `json:"userEmail,omitempty" tf:"user_email,omitempty"`
 
-	// The role assigned to the internal user. LiteLLM v1.98 /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
-	// The user's role. LiteLLM v1.98 user create/update accepts proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
+	// The role assigned to the internal user. LiteLLM /user/new and /user/update accept exactly proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
+	// The user's role. LiteLLM user create/update accepts proxy_admin, proxy_admin_viewer, internal_user, or internal_user_viewer.
 	// +kubebuilder:validation:Optional
 	UserRole *string `json:"userRole,omitempty" tf:"user_role,omitempty"`
 }

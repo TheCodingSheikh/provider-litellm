@@ -2,7 +2,10 @@ Upstream fixes required for the observe-before-create model that generated
 consumers (upjet/Crossplane) use. Each hunk carries an inline comment
 explaining the failure it prevents. Drop a hunk once it lands upstream.
 
-Rebased onto v2.1.0; none of these were fixed in that release.
+Rebased onto v2.2.3; none of these were fixed upstream through that release.
+v2.2.0 started removing a db prompt from state once its version history
+confirms absence (kept below), but that never fires for an observe-before-
+create read, whose state carries no prompt_type, so item 8 still applies.
 
 1. Reads guarded against an empty identifier, so a resource that does not
    exist yet is reported absent instead of issuing a degenerate request
@@ -11,7 +14,10 @@ Rebased onto v2.1.0; none of these were fixed in that release.
 2. Budget and Tag absence classified as not-found rather than a hard error,
    including LiteLLM's 404-inside-a-500 tag response.
 3. litellm_key.organization_id marked Computed, since LiteLLM derives it
-   from the team and returns it even when the configuration is null.
+   from the team and returns it even when the configuration is null. When
+   LiteLLM returns none (a key whose team has no organization, or no team),
+   read-back resolves it to null rather than leaving the planned unknown,
+   which fails the apply and taints the key.
 4. Nested agent_card fields (signatures, skills[].security_json) no longer
    marked sensitive: they are published agent-card content rather than key
    material, and a sensitive path nested under agent_card cannot be resolved
@@ -22,6 +28,10 @@ Rebased onto v2.1.0; none of these were fixed in that release.
    attributes stay Sensitive, and jwt_key_mapping's key_wo now round-trips
    rather than being nulled after apply, which would otherwise be reported as
    "inconsistent values for sensitive attribute" on every reconcile.
+   jwt_key_mapping's key_wo also drops its LengthAtLeast(1) schema validator
+   (create still rejects an empty key): the validator runs on the refresh
+   before destroy, so a mapping whose key Secret was already deleted could
+   never be destroyed.
 6. litellm_mcp_server.env_vars: sensitivity moved from the list to its nested
    `value` leaf. upjet cannot build a type for a sensitive list of objects.
 7. litellm_team: a create that was accepted but whose identity then 404s now
@@ -60,7 +70,7 @@ index 58dd3d9..79e7bdb 100644
  		return
  	}
 diff --git a/internal/provider/resource_agent.go b/internal/provider/resource_agent.go
-index ac1deca..936ab29 100644
+index 8ce9ed5..58e40bb 100644
 --- a/internal/provider/resource_agent.go
 +++ b/internal/provider/resource_agent.go
 @@ -276,10 +276,10 @@ func (r *AgentResource) Schema(ctx context.Context, req resource.SchemaRequest,
@@ -114,18 +124,18 @@ index ac1deca..936ab29 100644
  	importedMarker, privateDiags := req.Private.GetKey(ctx, numericImportedPrivateKey)
  	resp.Diagnostics.Append(privateDiags...)
 diff --git a/internal/provider/resource_budget.go b/internal/provider/resource_budget.go
-index b653b32..d03e35e 100644
+index 38804a3..af6e83b 100644
 --- a/internal/provider/resource_budget.go
 +++ b/internal/provider/resource_budget.go
-@@ -3,6 +3,7 @@ package provider
- import (
+@@ -4,6 +4,7 @@ import (
  	"context"
  	"fmt"
+ 	"github.com/hashicorp/terraform-plugin-framework/attr"
 +	"net/http"
  
  	"github.com/hashicorp/terraform-plugin-framework/path"
  	"github.com/hashicorp/terraform-plugin-framework/resource"
-@@ -186,6 +187,21 @@ func (r *BudgetResource) Read(ctx context.Context, req resource.ReadRequest, res
+@@ -192,6 +193,21 @@ func (r *BudgetResource) Read(ctx context.Context, req resource.ReadRequest, res
  	var data BudgetResourceModel
  
  	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
@@ -147,7 +157,7 @@ index b653b32..d03e35e 100644
  	importedMarker, privateDiags := req.Private.GetKey(ctx, numericImportedPrivateKey)
  	resp.Diagnostics.Append(privateDiags...)
  	if resp.Diagnostics.HasError() {
-@@ -343,7 +359,9 @@ func (r *BudgetResource) readBudgetWithNumericOwnership(ctx context.Context, dat
+@@ -378,7 +394,9 @@ func (r *BudgetResource) readBudgetWithNumericOwnership(ctx context.Context, dat
  			return fmt.Errorf("budget import read response did not contain exactly one budget")
  		}
  		if len(results) == 0 {
@@ -159,7 +169,7 @@ index b653b32..d03e35e 100644
  		return fmt.Errorf("budget read response did not contain exactly one budget")
  	}
 diff --git a/internal/provider/resource_credential.go b/internal/provider/resource_credential.go
-index 627aa7b..42c6560 100644
+index d9bd416..731c46d 100644
 --- a/internal/provider/resource_credential.go
 +++ b/internal/provider/resource_credential.go
 @@ -511,6 +511,21 @@ func buildCredentialCreateRequest(ctx context.Context, data CredentialResourceMo
@@ -237,19 +247,41 @@ index 7006caa..24eff95 100644
  		return
  	}
 diff --git a/internal/provider/resource_jwt_key_mapping.go b/internal/provider/resource_jwt_key_mapping.go
-index 208ad3a..abe1683 100644
+index 4027131..54b491a 100644
 --- a/internal/provider/resource_jwt_key_mapping.go
 +++ b/internal/provider/resource_jwt_key_mapping.go
-@@ -61,7 +61,7 @@ func (r *JWTKeyMappingResource) Schema(_ context.Context, _ resource.SchemaReque
- 			"id":              schema.StringAttribute{Description: "Authoritative LiteLLM mapping UUID and import identifier.", Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
+@@ -68,15 +68,21 @@ func (r *JWTKeyMappingResource) Schema(_ context.Context, _ resource.SchemaReque
+ 			"jwt_issuer":      schema.StringAttribute{Description: "JWT issuer (`iss`) that scopes this mapping. Null means LiteLLM's global scope, which matches tokens from any issuer that has no issuer-specific mapping for the same claim. Immutable after creation: changing a configured value replaces the mapping and requires key_wo. When omitted, the existing scope is preserved. Requires LiteLLM 1.104.0 or later.", Optional: true, Computed: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, PlanModifiers: []planmodifier.String{jwtKeyMappingImmutableIssuerModifier{}}},
  			"jwt_claim_name":  schema.StringAttribute{Description: "JWT claim name. Immutable after creation; LiteLLM accepts the empty string.", Optional: true, Computed: true, PlanModifiers: []planmodifier.String{jwtKeyMappingImmutableClaimModifier{}}},
  			"jwt_claim_value": schema.StringAttribute{Description: "Sensitive JWT claim value to match. Immutable after creation; LiteLLM accepts the empty string.", Optional: true, Computed: true, Sensitive: true, PlanModifiers: []planmodifier.String{jwtKeyMappingImmutableClaimModifier{}}},
--			"key_wo":          schema.StringAttribute{Description: "Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM v1.98 returns no verifiable token identity.", Optional: true, Sensitive: true, WriteOnly: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}},
-+			"key_wo":          schema.StringAttribute{Description: "Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM v1.98 returns no verifiable token identity.", Optional: true, Sensitive: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}},
- 			"key_wo_version":  schema.StringAttribute{Description: "Persisted create-time version marker for key_wo. Same-identity post-create changes are rejected; a known immutable claim-pair replacement permits a known non-empty marker with a known non-empty key. Unchanged historical values remain plannable.", Optional: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}},
- 			"description":     schema.StringAttribute{Description: "Optional mapping description. Once configured on a provider-created or previously managed mapping, assigning null clears it. An imported omitted description remains API-owned until a non-null value is configured.", Optional: true, Computed: true, PlanModifiers: []planmodifier.String{jwtKeyMappingOwnedNullableModifier{}}},
- 			"is_active":       schema.BoolAttribute{Description: "Whether LiteLLM uses the mapping. Omitted imported values remain API-owned; false is sent explicitly.", Optional: true, Computed: true},
-@@ -378,6 +378,21 @@ func confirmedJWTKeyMappingID(raw json.RawMessage) string {
+-			"key_wo":          schema.StringAttribute{Description: "Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM returns no verifiable token identity.", Optional: true, Sensitive: true, WriteOnly: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}},
+-			"key_wo_version":  schema.StringAttribute{Description: "Persisted create-time version marker for key_wo. Same-identity post-create changes are rejected; a known immutable claim-pair replacement permits a known non-empty marker with a known non-empty key. Unchanged historical values remain plannable.", Optional: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}},
+-			"key_hash":        schema.StringAttribute{Description: "SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.", Optional: true, Validators: []validator.String{redactingKeyHashValidator{}}, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()}},
+-			"description":     schema.StringAttribute{Description: "Optional mapping description. Once configured on a provider-created or previously managed mapping, assigning null clears it. An imported omitted description remains API-owned until a non-null value is configured.", Optional: true, Computed: true, PlanModifiers: []planmodifier.String{jwtKeyMappingOwnedNullableModifier{}}},
+-			"is_active":       schema.BoolAttribute{Description: "Whether LiteLLM uses the mapping. Omitted imported values remain API-owned; false is sent explicitly.", Optional: true, Computed: true},
+-			"created_at":      schema.StringAttribute{Description: "Creation timestamp returned by LiteLLM.", Computed: true},
+-			"updated_at":      schema.StringAttribute{Description: "Last-update timestamp returned by LiteLLM.", Computed: true},
+-			"created_by":      schema.StringAttribute{Description: "LiteLLM creator provenance when present.", Computed: true, Sensitive: true},
+-			"updated_by":      schema.StringAttribute{Description: "LiteLLM updater provenance when present.", Computed: true, Sensitive: true},
++			"key_wo":          schema.StringAttribute{Description: "Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM returns no verifiable token identity.", Optional: true, Sensitive: true},
++			// Patch: no LengthAtLeast(1) on key_wo. Create already rejects an empty
++			// key itself, while a schema validator also runs on the refresh that
++			// precedes destroy. A generated consumer reads key_wo from a Secret
++			// (typically the Key's connection Secret), which may be gone by the
++			// time the mapping is deleted; the empty value then failed validation
++			// and the mapping could never be destroyed.
++			"key_wo_version": schema.StringAttribute{Description: "Persisted create-time version marker for key_wo. Same-identity post-create changes are rejected; a known immutable claim-pair replacement permits a known non-empty marker with a known non-empty key. Unchanged historical values remain plannable.", Optional: true, Validators: []validator.String{stringvalidator.LengthAtLeast(1)}},
++			"key_hash":       schema.StringAttribute{Description: "SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.", Optional: true, Validators: []validator.String{redactingKeyHashValidator{}}, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()}},
++			"description":    schema.StringAttribute{Description: "Optional mapping description. Once configured on a provider-created or previously managed mapping, assigning null clears it. An imported omitted description remains API-owned until a non-null value is configured.", Optional: true, Computed: true, PlanModifiers: []planmodifier.String{jwtKeyMappingOwnedNullableModifier{}}},
++			"is_active":      schema.BoolAttribute{Description: "Whether LiteLLM uses the mapping. Omitted imported values remain API-owned; false is sent explicitly.", Optional: true, Computed: true},
++			"created_at":     schema.StringAttribute{Description: "Creation timestamp returned by LiteLLM.", Computed: true},
++			"updated_at":     schema.StringAttribute{Description: "Last-update timestamp returned by LiteLLM.", Computed: true},
++			"created_by":     schema.StringAttribute{Description: "LiteLLM creator provenance when present.", Computed: true, Sensitive: true},
++			"updated_by":     schema.StringAttribute{Description: "LiteLLM updater provenance when present.", Computed: true, Sensitive: true},
+ 		},
+ 	}
+ }
+@@ -469,6 +475,21 @@ func confirmedJWTKeyMappingID(raw json.RawMessage) string {
  func (r *JWTKeyMappingResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
  	var data JWTKeyMappingResourceModel
  	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
@@ -271,7 +303,7 @@ index 208ad3a..abe1683 100644
  	if resp.Diagnostics.HasError() {
  		return
  	}
-@@ -396,7 +411,6 @@ func (r *JWTKeyMappingResource) Read(ctx context.Context, req resource.ReadReque
+@@ -487,7 +508,6 @@ func (r *JWTKeyMappingResource) Read(ctx context.Context, req resource.ReadReque
  		return
  	}
  	setJWTKeyMappingResourceState(&data, mapping)
@@ -279,7 +311,7 @@ index 208ad3a..abe1683 100644
  	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
  }
  
-@@ -453,7 +467,7 @@ func (r *JWTKeyMappingResource) Update(ctx context.Context, req resource.UpdateR
+@@ -544,7 +564,7 @@ func (r *JWTKeyMappingResource) Update(ctx context.Context, req resource.UpdateR
  			return
  		}
  		setJWTKeyMappingResourceState(&plan, observed)
@@ -289,10 +321,10 @@ index 208ad3a..abe1683 100644
  		if !resp.Diagnostics.HasError() && resp.Private != nil {
  			resp.Diagnostics.Append(resp.Private.SetKey(ctx, jwtKeyMappingDescriptionOwnedPrivateKey, []byte("true"))...)
 diff --git a/internal/provider/resource_key.go b/internal/provider/resource_key.go
-index 70d194b..fce99c9 100644
+index 238d36b..f1c9b16 100644
 --- a/internal/provider/resource_key.go
 +++ b/internal/provider/resource_key.go
-@@ -195,7 +195,14 @@ func (r *KeyResource) Schema(ctx context.Context, req resource.SchemaRequest, re
+@@ -206,7 +206,14 @@ func (r *KeyResource) Schema(ctx context.Context, req resource.SchemaRequest, re
  				Description: "Write-only predefined API key value. Terraform sends this value to LiteLLM but does not store it in plan or state artifacts. Use a cryptographically random, high-entropy key because its persisted SHA256 management identifier permits offline guesses of weak values. Requires Terraform 1.11 or compatible OpenTofu support.",
  				Optional:    true,
  				Sensitive:   true,
@@ -308,7 +340,7 @@ index 70d194b..fce99c9 100644
  				Validators: []validator.String{
  					stringvalidator.LengthAtLeast(1),
  				},
-@@ -213,7 +220,14 @@ func (r *KeyResource) Schema(ctx context.Context, req resource.SchemaRequest, re
+@@ -224,7 +231,14 @@ func (r *KeyResource) Schema(ctx context.Context, req resource.SchemaRequest, re
  			"send_invite_email": schema.BoolAttribute{
  				Description: "Create-only action flag that asks LiteLLM to asynchronously email the key's existing user. Requires user_id. It is write-only, is never sent during Update, and does not confirm delivery.",
  				Optional:    true,
@@ -324,7 +356,7 @@ index 70d194b..fce99c9 100644
  			},
  			"models": schema.ListAttribute{
  				Description: "List of models this key can access.",
-@@ -249,6 +263,13 @@ func (r *KeyResource) Schema(ctx context.Context, req resource.SchemaRequest, re
+@@ -260,6 +274,13 @@ func (r *KeyResource) Schema(ctx context.Context, req resource.SchemaRequest, re
  			"organization_id": schema.StringAttribute{
  				Description: "Organization ID associated with this key.",
  				Optional:    true,
@@ -337,8 +369,8 @@ index 70d194b..fce99c9 100644
 +				Computed: true,
  			},
  			"project_id": schema.StringAttribute{
- 				Description: "Project ID associated with this key. When set, models and budget are validated against the project's limits.",
-@@ -714,6 +735,21 @@ func (r *KeyResource) Read(ctx context.Context, req resource.ReadRequest, resp *
+ 				Description: "Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign or change the project of an existing key (plan-time error); removing the attribute detaches the key.",
+@@ -741,6 +762,21 @@ func (r *KeyResource) Read(ctx context.Context, req resource.ReadRequest, resp *
  	var data KeyResourceModel
  
  	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
@@ -360,8 +392,21 @@ index 70d194b..fce99c9 100644
  	importedMarker, privateDiags := req.Private.GetKey(ctx, numericImportedPrivateKey)
  	acceptedCreateMarker, acceptedCreateDiags := req.Private.GetKey(ctx, keyAcceptedCreateRecoveryPrivateKey)
  	pendingUpdateMarker, pendingUpdateDiags := req.Private.GetKey(ctx, keyPendingUpdatePrivateKey)
+@@ -1735,6 +1771,12 @@ func (r *KeyResource) readKeyWithTransport(ctx context.Context, data *KeyResourc
+ 	}
+ 	if orgID, ok := info["organization_id"].(string); ok && orgID != "" {
+ 		data.OrganizationID = types.StringValue(orgID)
++	} else if data.OrganizationID.IsUnknown() {
++		// organization_id is Computed, so an unconfigured value is planned as
++		// unknown. A key whose team belongs to no organization (or that has no
++		// team) comes back without one, and leaving it unknown fails the apply
++		// with "provider still indicated an unknown value", which taints the key.
++		data.OrganizationID = types.StringNull()
+ 	}
+ 	if projectID, ok := info["project_id"].(string); ok && projectID != "" {
+ 		data.ProjectID = types.StringValue(projectID)
 diff --git a/internal/provider/resource_key_block.go b/internal/provider/resource_key_block.go
-index cf7b9ff..5d4cf2f 100644
+index 9cc999c..1356be6 100644
 --- a/internal/provider/resource_key_block.go
 +++ b/internal/provider/resource_key_block.go
 @@ -286,6 +286,21 @@ func (r *KeyBlockResource) Read(ctx context.Context, req resource.ReadRequest, r
@@ -387,7 +432,7 @@ index cf7b9ff..5d4cf2f 100644
  		return
  	}
 diff --git a/internal/provider/resource_mcp_server.go b/internal/provider/resource_mcp_server.go
-index 970aed8..fb5f41d 100644
+index 0ba66c0..593eca7 100644
 --- a/internal/provider/resource_mcp_server.go
 +++ b/internal/provider/resource_mcp_server.go
 @@ -404,8 +404,12 @@ func (r *MCPServerResource) Schema(ctx context.Context, req resource.SchemaReque
@@ -436,10 +481,10 @@ index 970aed8..fb5f41d 100644
  	resp.Diagnostics.Append(privateDiags...)
  	fieldImportedMarker, fieldImportDiags := req.Private.GetKey(ctx, mcpFieldImportedPrivateKey)
 diff --git a/internal/provider/resource_model.go b/internal/provider/resource_model.go
-index 45b9ebc..87970d5 100644
+index 49265f1..131546c 100644
 --- a/internal/provider/resource_model.go
 +++ b/internal/provider/resource_model.go
-@@ -839,6 +839,21 @@ func (r *ModelResource) Read(ctx context.Context, req resource.ReadRequest, resp
+@@ -849,6 +849,21 @@ func (r *ModelResource) Read(ctx context.Context, req resource.ReadRequest, resp
  	var data ModelResourceModel
  
  	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
@@ -462,7 +507,7 @@ index 45b9ebc..87970d5 100644
  		return
  	}
 diff --git a/internal/provider/resource_organization.go b/internal/provider/resource_organization.go
-index 63294c5..906112a 100644
+index bfaae3b..100bd6e 100644
 --- a/internal/provider/resource_organization.go
 +++ b/internal/provider/resource_organization.go
 @@ -329,6 +329,21 @@ func (r *OrganizationResource) Create(ctx context.Context, req resource.CreateRe
@@ -488,7 +533,7 @@ index 63294c5..906112a 100644
  	var importDiagnostics, provenanceDiagnostics, acceptedDiagnostics, pendingDiagnostics diag.Diagnostics
  	if req.Private != nil {
 diff --git a/internal/provider/resource_organization_member.go b/internal/provider/resource_organization_member.go
-index b7f3b7f..2660643 100644
+index 9562b3c..16ca339 100644
 --- a/internal/provider/resource_organization_member.go
 +++ b/internal/provider/resource_organization_member.go
 @@ -700,6 +700,21 @@ func (r *OrganizationMemberResource) Create(ctx context.Context, req resource.Cr
@@ -514,10 +559,10 @@ index b7f3b7f..2660643 100644
  	resp.Diagnostics.Append(privateDiags...)
  	if resp.Diagnostics.HasError() {
 diff --git a/internal/provider/resource_project.go b/internal/provider/resource_project.go
-index be0cc86..337fc43 100644
+index d9edd9a..51df9a9 100644
 --- a/internal/provider/resource_project.go
 +++ b/internal/provider/resource_project.go
-@@ -363,6 +363,21 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
+@@ -365,6 +365,21 @@ func (r *ProjectResource) Create(ctx context.Context, req resource.CreateRequest
  func (r *ProjectResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
  	var data ProjectResourceModel
  	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
@@ -540,7 +585,7 @@ index be0cc86..337fc43 100644
  	var importDiagnostics, provenanceDiagnostics, acceptedDiagnostics, pendingDiagnostics, pendingBudgetDiagnostics diag.Diagnostics
  	if req.Private != nil {
 diff --git a/internal/provider/resource_prompt.go b/internal/provider/resource_prompt.go
-index e1f8e12..269c95f 100644
+index af0de2b..02e2b66 100644
 --- a/internal/provider/resource_prompt.go
 +++ b/internal/provider/resource_prompt.go
 @@ -203,6 +203,21 @@ func (r *PromptResource) Read(ctx context.Context, req resource.ReadRequest, res
@@ -565,14 +610,11 @@ index e1f8e12..269c95f 100644
  	if resp.Diagnostics.HasError() {
  		return
  	}
-@@ -214,9 +229,15 @@ func (r *PromptResource) Read(ctx context.Context, req resource.ReadRequest, res
- 	}
- 	imported := string(importedMarker) == "true"
- 	if err := r.refreshPrompt(ctx, &data, imported); err != nil {
--		// LiteLLM v1.98 does not expose whether a singular 400/404 or a
--		// versions-route 404 came from Prisma or its process-local registry.
--		// No current response can therefore prove durable absence safely.
-+		// LiteLLM answers an unknown prompt with a 400 whose body states
+@@ -231,6 +246,15 @@ func (r *PromptResource) Read(ctx context.Context, req resource.ReadRequest, res
+ 				return
+ 			}
+ 		}
++		// Patch: LiteLLM answers an unknown prompt with a 400 whose body states
 +		// "Prompt <id> not found[ in environment <env>]". Upstream declines to
 +		// treat that as durable absence, but a consumer that observes before it
 +		// creates then never gets past this read, so the prompt can never be
@@ -611,7 +653,7 @@ index 0ff376b..8533a66 100644
  	resp.Diagnostics.Append(privateDiags...)
  	if resp.Diagnostics.HasError() {
 diff --git a/internal/provider/resource_tag.go b/internal/provider/resource_tag.go
-index d052209..ebc8a90 100644
+index 9a462c6..f542883 100644
 --- a/internal/provider/resource_tag.go
 +++ b/internal/provider/resource_tag.go
 @@ -2,7 +2,10 @@ package provider
@@ -685,10 +727,10 @@ index d052209..ebc8a90 100644
 +	return strings.Contains(text, "tags not found")
 +}
 diff --git a/internal/provider/resource_team.go b/internal/provider/resource_team.go
-index d9dfe18..aa29ff6 100644
+index 74e29c9..3ee1745 100644
 --- a/internal/provider/resource_team.go
 +++ b/internal/provider/resource_team.go
-@@ -614,6 +614,21 @@ func (r *TeamResource) Create(ctx context.Context, req resource.CreateRequest, r
+@@ -624,6 +624,21 @@ func (r *TeamResource) Create(ctx context.Context, req resource.CreateRequest, r
  func (r *TeamResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
  	var data TeamResourceModel
  	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
@@ -710,13 +752,13 @@ index d9dfe18..aa29ff6 100644
  	var importedRaw, provenanceRaw, acceptedRaw, pendingRaw, pendingMemberRaw []byte
  	if req.Private != nil {
  		for _, entry := range []struct {
-@@ -652,9 +667,16 @@ func (r *TeamResource) Read(ctx context.Context, req resource.ReadRequest, resp
+@@ -669,9 +684,16 @@ func (r *TeamResource) Read(ctx context.Context, req resource.ReadRequest, resp
  			return
  		}
  		if IsNotFoundError(err) && ownership.acceptedCreate {
 -			resp.State = req.State
 -			resp.Private = req.Private
--			resp.Diagnostics.AddError("Team Creation Not Yet Confirmed", "The accepted team identity is not yet authoritatively readable. Recovery state was retained to prevent duplicate creation.")
+-			resp.Diagnostics.AddError("Team Creation Not Yet Confirmed", "The accepted create of "+identity+" is not yet authoritatively readable. Recovery state was retained to prevent duplicate creation. If this persists, the provider credential may be unable to read teams it creates (for example a service-account key); configure a credential that can read this team and plan again.")
 +			// Report absence rather than holding recovery state. A create that
 +			// was accepted but whose identity then 404s has not taken effect --
 +			// LiteLLM is not eventually consistent here, and a create rejected
@@ -757,7 +799,7 @@ index f769f15..9ed25d3 100644
  		return
  	}
 diff --git a/internal/provider/resource_team_member.go b/internal/provider/resource_team_member.go
-index c1f0644..ac61da3 100644
+index b749f46..91854eb 100644
 --- a/internal/provider/resource_team_member.go
 +++ b/internal/provider/resource_team_member.go
 @@ -934,6 +934,21 @@ func (r *TeamMemberResource) Create(ctx context.Context, req resource.CreateRequ
@@ -783,7 +825,7 @@ index c1f0644..ac61da3 100644
  		return
  	}
 diff --git a/internal/provider/resource_unified_access_group.go b/internal/provider/resource_unified_access_group.go
-index fe33c52..1192073 100644
+index 313e167..7970c62 100644
 --- a/internal/provider/resource_unified_access_group.go
 +++ b/internal/provider/resource_unified_access_group.go
 @@ -376,6 +376,21 @@ func (r *UnifiedAccessGroupResource) recoverUnifiedAccessGroupCreate(
@@ -809,7 +851,7 @@ index fe33c52..1192073 100644
  		return
  	}
 diff --git a/internal/provider/resource_user.go b/internal/provider/resource_user.go
-index 5d59409..6cbc5e9 100644
+index 6012e2d..4ed65a1 100644
 --- a/internal/provider/resource_user.go
 +++ b/internal/provider/resource_user.go
 @@ -136,7 +136,14 @@ func (r *UserResource) Schema(ctx context.Context, req resource.SchemaRequest, r
@@ -851,7 +893,7 @@ index 5d59409..6cbc5e9 100644
  	resp.Diagnostics.Append(privateDiags...)
  	if resp.Diagnostics.HasError() {
 diff --git a/internal/provider/resource_vector_store.go b/internal/provider/resource_vector_store.go
-index 2fae7a7..02a56c8 100644
+index 0f7a8a5..580a44a 100644
 --- a/internal/provider/resource_vector_store.go
 +++ b/internal/provider/resource_vector_store.go
 @@ -272,6 +272,21 @@ func (r *VectorStoreResource) Read(ctx context.Context, req resource.ReadRequest

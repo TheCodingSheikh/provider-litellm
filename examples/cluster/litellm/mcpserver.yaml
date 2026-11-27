@@ -12,7 +12,8 @@ spec:
     serverName: crossplane_example
     description: Example MCP server managed by Crossplane
     transport: http
-    # v2.1.0 marks the MCP server URL sensitive, so it is read from a Secret.
+    # The upstream provider marks the MCP server URL sensitive, so it is read
+    # from a Secret.
     urlSecretRef:
       name: mcp-server-url
       key: url

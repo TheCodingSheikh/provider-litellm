@@ -11,3 +11,6 @@ spec:
   forProvider:
     maxBudget: 100
     budgetDuration: 30d
+    # Tokens per day. LiteLLM 1.104.0 and later store it, and enforce it for
+    # batch submissions by keys and teams that reference this budget.
+    tpdLimit: 1000000

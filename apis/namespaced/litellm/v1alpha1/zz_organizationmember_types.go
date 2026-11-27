@@ -15,15 +15,15 @@ import (
 
 type OrganizationMemberInitParameters struct {
 
-	// Maximum spend for this user within the organization. LiteLLM v1.98.0 declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.
-	// Maximum spend for this user within the organization. LiteLLM v1.98.0 can set or change this value but cannot clear it in place; removing a previously configured value replaces the membership.
+	// Maximum spend for this user within the organization. LiteLLM declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.
+	// Maximum spend for this user within the organization. LiteLLM can set or change this value but cannot clear it in place; removing a previously configured value replaces the membership.
 	MaxBudgetInOrganization *float64 `json:"maxBudgetInOrganization,omitempty" tf:"max_budget_in_organization,omitempty"`
 
-	// Organization-scoped role. LiteLLM v1.98.0 accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.
-	// The member's organization role. LiteLLM v1.98.0 accepts org_admin, internal_user, or internal_user_viewer.
+	// Organization-scoped role. LiteLLM accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.
+	// The member's organization role. LiteLLM accepts org_admin, internal_user, or internal_user_viewer.
 	Role *string `json:"role,omitempty" tf:"role,omitempty"`
 
-	// Email used to resolve or create the user. Once a user_id is resolved, this resource does not manage changes to the user's email.
+	// Email used to resolve the user. Because of the LiteLLM limitation above, configure it only together with the user_id of an existing user. Once a user_id is resolved, this resource does not manage changes to the user's email.
 	// The user email used to resolve or create a user. Either user_id or user_email must be provided. This resource does not manage the user's email after LiteLLM resolves a user_id.
 	UserEmail *string `json:"userEmail,omitempty" tf:"user_email,omitempty"`
 }
@@ -33,31 +33,31 @@ type OrganizationMemberObservation struct {
 	// Canonical composite membership ID in organization_id:user_id form.
 	ID *string `json:"id,omitempty" tf:"id,omitempty"`
 
-	// Maximum spend for this user within the organization. LiteLLM v1.98.0 declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.
-	// Maximum spend for this user within the organization. LiteLLM v1.98.0 can set or change this value but cannot clear it in place; removing a previously configured value replaces the membership.
+	// Maximum spend for this user within the organization. LiteLLM declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.
+	// Maximum spend for this user within the organization. LiteLLM can set or change this value but cannot clear it in place; removing a previously configured value replaces the membership.
 	MaxBudgetInOrganization *float64 `json:"maxBudgetInOrganization,omitempty" tf:"max_budget_in_organization,omitempty"`
 
 	// Organization ID.
 	// The organization ID.
 	OrganizationID *string `json:"organizationId,omitempty" tf:"organization_id,omitempty"`
 
-	// Organization-scoped role. LiteLLM v1.98.0 accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.
-	// The member's organization role. LiteLLM v1.98.0 accepts org_admin, internal_user, or internal_user_viewer.
+	// Organization-scoped role. LiteLLM accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.
+	// The member's organization role. LiteLLM accepts org_admin, internal_user, or internal_user_viewer.
 	Role *string `json:"role,omitempty" tf:"role,omitempty"`
 
-	// Email used to resolve or create the user. Once a user_id is resolved, this resource does not manage changes to the user's email.
+	// Email used to resolve the user. Because of the LiteLLM limitation above, configure it only together with the user_id of an existing user. Once a user_id is resolved, this resource does not manage changes to the user's email.
 	// The user email used to resolve or create a user. Either user_id or user_email must be provided. This resource does not manage the user's email after LiteLLM resolves a user_id.
 	UserEmail *string `json:"userEmail,omitempty" tf:"user_email,omitempty"`
 
-	// User ID to resolve or create. At least one of user_id and user_email must be a non-empty known value. When both are configured, LiteLLM looks up user_id first, then falls back to an existing user_email if that ID does not exist. If the fallback resolves a different canonical ID, the provider retains that membership in state and reports the mismatch rather than losing the created object.
+	// User ID to resolve or create. At least one of user_id and user_email must be a non-empty known value. When both are configured, LiteLLM looks up user_id first and falls back to user_email only if that ID does not exist; see the limitation above for that fallback. If the fallback resolves a different canonical ID, the provider retains that membership in state and reports the mismatch rather than losing the created object.
 	// The user ID to add. Either user_id or user_email must be provided. When both are set, LiteLLM first looks up user_id and falls back to an existing user_email if that ID does not exist. Email-resolved creates are stored with the canonical user_id returned by LiteLLM.
 	UserID *string `json:"userId,omitempty" tf:"user_id,omitempty"`
 }
 
 type OrganizationMemberParameters struct {
 
-	// Maximum spend for this user within the organization. LiteLLM v1.98.0 declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.
-	// Maximum spend for this user within the organization. LiteLLM v1.98.0 can set or change this value but cannot clear it in place; removing a previously configured value replaces the membership.
+	// Maximum spend for this user within the organization. LiteLLM declares this field on the add request but does not persist it there, so the provider follows a successful add with /organization/member_update. Role and non-null budget changes are updated in place.
+	// Maximum spend for this user within the organization. LiteLLM can set or change this value but cannot clear it in place; removing a previously configured value replaces the membership.
 	// +kubebuilder:validation:Optional
 	MaxBudgetInOrganization *float64 `json:"maxBudgetInOrganization,omitempty" tf:"max_budget_in_organization,omitempty"`
 
@@ -75,17 +75,17 @@ type OrganizationMemberParameters struct {
 	// +kubebuilder:validation:Optional
 	OrganizationIDSelector *v2.NamespacedSelector `json:"organizationIdSelector,omitempty" tf:"-"`
 
-	// Organization-scoped role. LiteLLM v1.98.0 accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.
-	// The member's organization role. LiteLLM v1.98.0 accepts org_admin, internal_user, or internal_user_viewer.
+	// Organization-scoped role. LiteLLM accepts exactly org_admin, internal_user, and internal_user_viewer. Global roles such as proxy_admin and proxy_admin_viewer are not valid organization membership roles.
+	// The member's organization role. LiteLLM accepts org_admin, internal_user, or internal_user_viewer.
 	// +kubebuilder:validation:Optional
 	Role *string `json:"role,omitempty" tf:"role,omitempty"`
 
-	// Email used to resolve or create the user. Once a user_id is resolved, this resource does not manage changes to the user's email.
+	// Email used to resolve the user. Because of the LiteLLM limitation above, configure it only together with the user_id of an existing user. Once a user_id is resolved, this resource does not manage changes to the user's email.
 	// The user email used to resolve or create a user. Either user_id or user_email must be provided. This resource does not manage the user's email after LiteLLM resolves a user_id.
 	// +kubebuilder:validation:Optional
 	UserEmail *string `json:"userEmail,omitempty" tf:"user_email,omitempty"`
 
-	// User ID to resolve or create. At least one of user_id and user_email must be a non-empty known value. When both are configured, LiteLLM looks up user_id first, then falls back to an existing user_email if that ID does not exist. If the fallback resolves a different canonical ID, the provider retains that membership in state and reports the mismatch rather than losing the created object.
+	// User ID to resolve or create. At least one of user_id and user_email must be a non-empty known value. When both are configured, LiteLLM looks up user_id first and falls back to user_email only if that ID does not exist; see the limitation above for that fallback. If the fallback resolves a different canonical ID, the provider retains that membership in state and reports the mismatch rather than losing the created object.
 	// The user ID to add. Either user_id or user_email must be provided. When both are set, LiteLLM first looks up user_id and falls back to an existing user_email if that ID does not exist. Email-resolved creates are stored with the canonical user_id returned by LiteLLM.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.User
 	// +kubebuilder:validation:Optional

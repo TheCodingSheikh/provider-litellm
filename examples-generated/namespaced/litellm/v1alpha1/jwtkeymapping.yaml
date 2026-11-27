@@ -15,6 +15,7 @@ spec:
     jwtClaimValueSecretRef:
       key: example-key
       name: example-secret
+    jwtIssuer: https://login.example.com/tenant
     keyWoSecretRef:
       key: attribute.key
       name: example-key

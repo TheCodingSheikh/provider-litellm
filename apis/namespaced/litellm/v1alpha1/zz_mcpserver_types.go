@@ -82,8 +82,8 @@ type MCPServerInitParameters struct {
 	// Canonical OAuth audience used by RFC 8693 token exchange, ID-JAG, or OAuth2 client credentials.
 	Audience *string `json:"audience,omitempty" tf:"audience,omitempty"`
 
-	// (String) The authentication type. Defaults to "none". LiteLLM v1.98 accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
-	// Authentication type accepted by the LiteLLM v1.98 MCP server request contract.
+	// (String) The authentication type. Defaults to "none". LiteLLM accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
+	// Authentication type accepted by the LiteLLM MCP server request contract.
 	AuthType *string `json:"authType,omitempty" tf:"auth_type,omitempty"`
 
 	// (String, Sensitive) OAuth2 authorization URL (used with oauth2 auth type).
@@ -154,7 +154,7 @@ type MCPServerInitParameters struct {
 
 	McpInfoClearPaths []*string `json:"mcpInfoClearPathsSecretRef,omitempty" tf:"-"`
 
-	// (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths.
+	// (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths. LiteLLM 1.106 adds computed is_public and is_public_explicit flags to every response's mcp_info; they are derived from the public-server allowlist, not stored, so the provider ignores them and they cannot be managed through this attribute.
 	// Sensitive complete MCP info JSON object. The root must be a non-null object; {} explicitly owns and clears the whole document. Authoritative reads expose the complete object without dropping unknown members or exact JSON numbers.
 	McpInfoJSONSecretRef *v2.LocalSecretKeySelector `json:"mcpInfoJsonSecretRef,omitempty" tf:"-"`
 
@@ -184,8 +184,8 @@ type MCPServerInitParameters struct {
 	// Optional name of the MCP server. When name and alias are omitted, LiteLLM uses server_id as the tool-prefix fallback.
 	ServerName *string `json:"serverName,omitempty" tf:"server_name,omitempty"`
 
-	// (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
-	// Deprecated compatibility attribute. LiteLLM v1.98 does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
+	// (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
+	// Deprecated compatibility attribute. LiteLLM does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
 	SkipURLValidation *bool `json:"skipUrlValidation,omitempty" tf:"skip_url_validation,omitempty"`
 
 	// (String, Computed) Informational source URL associated with the MCP server. Removing owned configuration sends null.
@@ -196,8 +196,8 @@ type MCPServerInitParameters struct {
 	// Path or URL of an OpenAPI specification. For HTTP and SSE transports this can be used instead of url.
 	SpecPathSecretRef *v2.LocalSecretKeySelector `json:"specPathSecretRef,omitempty" tf:"-"`
 
-	// (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
-	// Deprecated compatibility attribute. LiteLLM v1.98 does not accept or return this field.
+	// (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
+	// Deprecated compatibility attribute. LiteLLM does not accept or return this field.
 	SpecVersion *string `json:"specVersion,omitempty" tf:"spec_version,omitempty"`
 
 	StaticHeaders map[string]*string `json:"staticHeadersSecretRef,omitempty" tf:"-"`
@@ -259,8 +259,8 @@ type MCPServerObservation struct {
 	// Canonical OAuth audience used by RFC 8693 token exchange, ID-JAG, or OAuth2 client credentials.
 	Audience *string `json:"audience,omitempty" tf:"audience,omitempty"`
 
-	// (String) The authentication type. Defaults to "none". LiteLLM v1.98 accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
-	// Authentication type accepted by the LiteLLM v1.98 MCP server request contract.
+	// (String) The authentication type. Defaults to "none". LiteLLM accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
+	// Authentication type accepted by the LiteLLM MCP server request contract.
 	AuthType *string `json:"authType,omitempty" tf:"auth_type,omitempty"`
 
 	// (Bool, Computed) IP-classification hint used by LiteLLM. Explicit false is preserved. Removing owned configuration restores LiteLLM's durable true default. This is not a complete security boundary, especially when untrusted reverse-proxy headers affect client-IP classification.
@@ -302,7 +302,7 @@ type MCPServerObservation struct {
 	// Extra header names to forward to the MCP server.
 	ExtraHeaders []*string `json:"extraHeaders,omitempty" tf:"extra_headers,omitempty"`
 
-	// A non-sensitive computed generation for presence-aware ownership of MCP fields, including the v1.98 parity, advanced runtime, sensitive environment-variable, and canonical token-exchange additions. It forces Apply for ownership-only takeover or removal without changing identity.
+	// A non-sensitive computed generation for presence-aware ownership of MCP fields, including the field-parity (issue #178), advanced runtime, sensitive environment-variable, and canonical token-exchange additions. It forces Apply for ownership-only takeover or removal without changing identity.
 	// Internal non-sensitive generation of presence-aware MCP field ownership intent.
 	FieldOwnershipGeneration *float64 `json:"fieldOwnershipGeneration,omitempty" tf:"field_ownership_generation,omitempty"`
 
@@ -348,16 +348,16 @@ type MCPServerObservation struct {
 	// Optional name of the MCP server. When name and alias are omitted, LiteLLM uses server_id as the tool-prefix fallback.
 	ServerName *string `json:"serverName,omitempty" tf:"server_name,omitempty"`
 
-	// (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
-	// Deprecated compatibility attribute. LiteLLM v1.98 does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
+	// (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
+	// Deprecated compatibility attribute. LiteLLM does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
 	SkipURLValidation *bool `json:"skipUrlValidation,omitempty" tf:"skip_url_validation,omitempty"`
 
 	// (String, Computed) Informational source URL associated with the MCP server. Removing owned configuration sends null.
 	// Source URL associated with the MCP server.
 	SourceURL *string `json:"sourceUrl,omitempty" tf:"source_url,omitempty"`
 
-	// (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
-	// Deprecated compatibility attribute. LiteLLM v1.98 does not accept or return this field.
+	// (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
+	// Deprecated compatibility attribute. LiteLLM does not accept or return this field.
 	SpecVersion *string `json:"specVersion,omitempty" tf:"spec_version,omitempty"`
 
 	// (String, Computed) Canonical RFC 8693 subject-token type for oauth2_token_exchange or oauth2_id_jag. Omission leaves LiteLLM's runtime default in effect; the provider does not synthesize one.
@@ -422,8 +422,8 @@ type MCPServerParameters struct {
 	// +kubebuilder:validation:Optional
 	Audience *string `json:"audience,omitempty" tf:"audience,omitempty"`
 
-	// (String) The authentication type. Defaults to "none". LiteLLM v1.98 accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
-	// Authentication type accepted by the LiteLLM v1.98 MCP server request contract.
+	// (String) The authentication type. Defaults to "none". LiteLLM accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
+	// Authentication type accepted by the LiteLLM MCP server request contract.
 	// +kubebuilder:validation:Optional
 	AuthType *string `json:"authType,omitempty" tf:"auth_type,omitempty"`
 
@@ -452,7 +452,7 @@ type MCPServerParameters struct {
 	// +kubebuilder:validation:Optional
 	CommandSecretRef *v2.LocalSecretKeySelector `json:"commandSecretRef,omitempty" tf:"-"`
 
-	// (Map of String, Sensitive) Credentials for authenticating with the MCP server. For static api_key, bearer_token, basic, authorization, and token modes, LiteLLM v1.98 reads the secret from auth_value; keys named token or api_key are ignored. OAuth modes use fields such as client_id, client_secret, token_endpoint_auth_method, and optional upstream_resource. Legacy token_exchange_endpoint, audience, subject_token_type, and token_exchange_profile keys remain accepted for existing HCL, but new configurations should use the canonical sibling arguments below. A canonical sibling and its legacy map key cannot be configured together. The resource keeps the complete map sensitive, while the singular data source may expose only LiteLLM's separately reviewed upstream_resource scalar.
+	// (Map of String, Sensitive) Credentials for authenticating with the MCP server. For static api_key, bearer_token, basic, authorization, and token modes, LiteLLM reads the secret from auth_value; keys named token or api_key are ignored. OAuth modes use fields such as client_id, client_secret, token_endpoint_auth_method, and optional upstream_resource. Legacy token_exchange_endpoint, audience, subject_token_type, and token_exchange_profile keys remain accepted for existing HCL, but new configurations should use the canonical sibling arguments below. A canonical sibling and its legacy map key cannot be configured together. The resource keeps the complete map sensitive, while the singular data source may expose only LiteLLM's separately reviewed upstream_resource scalar.
 	// Credentials map for the MCP server authentication.
 	// +kubebuilder:validation:Optional
 	CredentialsSecretRef *v2.LocalSecretReference `json:"credentialsSecretRef,omitempty" tf:"-"`
@@ -520,7 +520,7 @@ type MCPServerParameters struct {
 	// +kubebuilder:validation:Optional
 	McpInfoClearPathsSecretRef *[]v2.LocalSecretKeySelector `json:"mcpInfoClearPathsSecretRef,omitempty" tf:"-"`
 
-	// (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths.
+	// (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths. LiteLLM 1.106 adds computed is_public and is_public_explicit flags to every response's mcp_info; they are derived from the public-server allowlist, not stored, so the provider ignores them and they cannot be managed through this attribute.
 	// Sensitive complete MCP info JSON object. The root must be a non-null object; {} explicitly owns and clears the whole document. Authoritative reads expose the complete object without dropping unknown members or exact JSON numbers.
 	// +kubebuilder:validation:Optional
 	McpInfoJSONSecretRef *v2.LocalSecretKeySelector `json:"mcpInfoJsonSecretRef,omitempty" tf:"-"`
@@ -540,8 +540,8 @@ type MCPServerParameters struct {
 	// +kubebuilder:validation:Optional
 	OauthPassthrough *bool `json:"oauthPassthrough,omitempty" tf:"oauth_passthrough,omitempty"`
 
-	// (List of String, Sensitive) Write-only OAuth scopes stored by LiteLLM at credentials.scopes. LiteLLM v1.98 strips this member from every management response, so imports leave it null and data sources do not expose it. An explicit empty list clears owned scopes. Configure scopes only through this argument; credentials["scopes"] is rejected because the legacy credentials map cannot represent a native list.
-	// Sensitive write-only OAuth scopes stored natively at credentials.scopes. LiteLLM v1.98 management reads never expose this value.
+	// (List of String, Sensitive) OAuth scopes stored by LiteLLM at credentials.scopes. LiteLLM 1.104.0 returns this list to full proxy admins, and the provider verifies it after every create or scope change; LiteLLM 1.98 and restricted roles never return it, so the provider then relies on the successful write. Imports leave it null and data sources do not expose it. An explicit empty list clears owned scopes. Configure scopes only through this argument; credentials["scopes"] is rejected because the legacy credentials map cannot represent a native list.
+	// Sensitive OAuth scopes stored natively at credentials.scopes. LiteLLM 1.104.0 returns them to full proxy admins and the provider verifies them after each write; older releases and restricted roles never expose them, so configured values are retained through redaction.
 	// +kubebuilder:validation:Optional
 	OauthScopesSecretRef *[]v2.LocalSecretKeySelector `json:"oauthScopesSecretRef,omitempty" tf:"-"`
 
@@ -560,8 +560,8 @@ type MCPServerParameters struct {
 	// +kubebuilder:validation:Optional
 	ServerName *string `json:"serverName,omitempty" tf:"server_name,omitempty"`
 
-	// (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
-	// Deprecated compatibility attribute. LiteLLM v1.98 does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
+	// (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
+	// Deprecated compatibility attribute. LiteLLM does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
 	// +kubebuilder:validation:Optional
 	SkipURLValidation *bool `json:"skipUrlValidation,omitempty" tf:"skip_url_validation,omitempty"`
 
@@ -575,8 +575,8 @@ type MCPServerParameters struct {
 	// +kubebuilder:validation:Optional
 	SpecPathSecretRef *v2.LocalSecretKeySelector `json:"specPathSecretRef,omitempty" tf:"-"`
 
-	// (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
-	// Deprecated compatibility attribute. LiteLLM v1.98 does not accept or return this field.
+	// (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
+	// Deprecated compatibility attribute. LiteLLM does not accept or return this field.
 	// +kubebuilder:validation:Optional
 	SpecVersion *string `json:"specVersion,omitempty" tf:"spec_version,omitempty"`
 

@@ -23,16 +23,33 @@ type JWTKeyMappingInitParameters struct {
 	// Whether LiteLLM uses the mapping. Omitted imported values remain API-owned; false is sent explicitly.
 	IsActive *bool `json:"isActive,omitempty" tf:"is_active,omitempty"`
 
-	// String JWT claim name. LiteLLM v1.98 accepts the empty string.
+	// String JWT claim name. LiteLLM accepts the empty string.
 	// JWT claim name. Immutable after creation; LiteLLM accepts the empty string.
 	JwtClaimName *string `json:"jwtClaimName,omitempty" tf:"jwt_claim_name,omitempty"`
 
-	// String claim value. LiteLLM v1.98 accepts the empty string. The provider never includes the configured value in diagnostics.
+	// String claim value. LiteLLM accepts the empty string. The provider never includes the configured value in diagnostics.
 	// Sensitive JWT claim value to match. Immutable after creation; LiteLLM accepts the empty string.
 	JwtClaimValueSecretRef *v2.LocalSecretKeySelector `json:"jwtClaimValueSecretRef,omitempty" tf:"-"`
 
+	// JWT issuer (iss) that scopes the mapping. Null is LiteLLM's global scope: the mapping matches tokens from any issuer that has no issuer-specific mapping for the same claim. When omitted, the existing scope is preserved, so imported and pre-2.2.0 mappings keep their scope. Changing a configured value, including from the global scope, replaces the mapping and therefore requires key_wo and key_wo_version. The empty string is rejected because LiteLLM stores it as the global scope. Requires LiteLLM 1.104.0 or later; older servers either reject the field or create a global mapping, which the provider reports as a failed create.
+	// JWT issuer (`iss`) that scopes this mapping. Null means LiteLLM's global scope, which matches tokens from any issuer that has no issuer-specific mapping for the same claim. Immutable after creation: changing a configured value replaces the mapping and requires key_wo. When omitted, the existing scope is preserved. Requires LiteLLM 1.104.0 or later.
+	JwtIssuer *string `json:"jwtIssuer,omitempty" tf:"jwt_issuer,omitempty"`
+
+	// SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.application.id) of the existing virtual key, as an alternative to key_wo that never puts the raw key in configuration, plans, or state. The provider sends the bare lowercase hash as LiteLLM's token field (LiteLLM 1.104.0 and later). LiteLLM never returns it, so it is stored as configured; changing or adding it replaces the mapping, which is how a mapping is pointed at a different key. Conflicts with key_wo and key_wo_version. Identity replacements accept key_hash in place of key_wo/key_wo_version.
+	// SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.
+	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Key
+	KeyHash *string `json:"keyHash,omitempty" tf:"key_hash,omitempty"`
+
+	// Reference to a Key in litellm to populate keyHash.
+	// +kubebuilder:validation:Optional
+	KeyHashRef *v2.NamespacedReference `json:"keyHashRef,omitempty" tf:"-"`
+
+	// Selector for a Key in litellm to populate keyHash.
+	// +kubebuilder:validation:Optional
+	KeyHashSelector *v2.NamespacedSelector `json:"keyHashSelector,omitempty" tf:"-"`
+
 	// Raw existing LiteLLM virtual key. It is sent only to create the new mapping and is never persisted by this resource.
-	// Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM v1.98 returns no verifiable token identity.
+	// Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM returns no verifiable token identity.
 	KeyWoSecretRef *v2.LocalSecretKeySelector `json:"keyWoSecretRef,omitempty" tf:"-"`
 
 	// Persisted create-time version marker. An unchanged historical marker remains plannable. Adding or changing the marker while preserving the same claim pair fails before mutation with Unsupported JWT Key Rotation.
@@ -57,9 +74,17 @@ type JWTKeyMappingObservation struct {
 	// Whether LiteLLM uses the mapping. Omitted imported values remain API-owned; false is sent explicitly.
 	IsActive *bool `json:"isActive,omitempty" tf:"is_active,omitempty"`
 
-	// String JWT claim name. LiteLLM v1.98 accepts the empty string.
+	// String JWT claim name. LiteLLM accepts the empty string.
 	// JWT claim name. Immutable after creation; LiteLLM accepts the empty string.
 	JwtClaimName *string `json:"jwtClaimName,omitempty" tf:"jwt_claim_name,omitempty"`
+
+	// JWT issuer (iss) that scopes the mapping. Null is LiteLLM's global scope: the mapping matches tokens from any issuer that has no issuer-specific mapping for the same claim. When omitted, the existing scope is preserved, so imported and pre-2.2.0 mappings keep their scope. Changing a configured value, including from the global scope, replaces the mapping and therefore requires key_wo and key_wo_version. The empty string is rejected because LiteLLM stores it as the global scope. Requires LiteLLM 1.104.0 or later; older servers either reject the field or create a global mapping, which the provider reports as a failed create.
+	// JWT issuer (`iss`) that scopes this mapping. Null means LiteLLM's global scope, which matches tokens from any issuer that has no issuer-specific mapping for the same claim. Immutable after creation: changing a configured value replaces the mapping and requires key_wo. When omitted, the existing scope is preserved. Requires LiteLLM 1.104.0 or later.
+	JwtIssuer *string `json:"jwtIssuer,omitempty" tf:"jwt_issuer,omitempty"`
+
+	// SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.application.id) of the existing virtual key, as an alternative to key_wo that never puts the raw key in configuration, plans, or state. The provider sends the bare lowercase hash as LiteLLM's token field (LiteLLM 1.104.0 and later). LiteLLM never returns it, so it is stored as configured; changing or adding it replaces the mapping, which is how a mapping is pointed at a different key. Conflicts with key_wo and key_wo_version. Identity replacements accept key_hash in place of key_wo/key_wo_version.
+	// SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.
+	KeyHash *string `json:"keyHash,omitempty" tf:"key_hash,omitempty"`
 
 	// Persisted create-time version marker. An unchanged historical marker remains plannable. Adding or changing the marker while preserving the same claim pair fails before mutation with Unsupported JWT Key Rotation.
 	// Persisted create-time version marker for key_wo. Same-identity post-create changes are rejected; a known immutable claim-pair replacement permits a known non-empty marker with a known non-empty key. Unchanged historical values remain plannable.
@@ -81,18 +106,37 @@ type JWTKeyMappingParameters struct {
 	// +kubebuilder:validation:Optional
 	IsActive *bool `json:"isActive,omitempty" tf:"is_active,omitempty"`
 
-	// String JWT claim name. LiteLLM v1.98 accepts the empty string.
+	// String JWT claim name. LiteLLM accepts the empty string.
 	// JWT claim name. Immutable after creation; LiteLLM accepts the empty string.
 	// +kubebuilder:validation:Optional
 	JwtClaimName *string `json:"jwtClaimName,omitempty" tf:"jwt_claim_name,omitempty"`
 
-	// String claim value. LiteLLM v1.98 accepts the empty string. The provider never includes the configured value in diagnostics.
+	// String claim value. LiteLLM accepts the empty string. The provider never includes the configured value in diagnostics.
 	// Sensitive JWT claim value to match. Immutable after creation; LiteLLM accepts the empty string.
 	// +kubebuilder:validation:Optional
 	JwtClaimValueSecretRef *v2.LocalSecretKeySelector `json:"jwtClaimValueSecretRef,omitempty" tf:"-"`
 
+	// JWT issuer (iss) that scopes the mapping. Null is LiteLLM's global scope: the mapping matches tokens from any issuer that has no issuer-specific mapping for the same claim. When omitted, the existing scope is preserved, so imported and pre-2.2.0 mappings keep their scope. Changing a configured value, including from the global scope, replaces the mapping and therefore requires key_wo and key_wo_version. The empty string is rejected because LiteLLM stores it as the global scope. Requires LiteLLM 1.104.0 or later; older servers either reject the field or create a global mapping, which the provider reports as a failed create.
+	// JWT issuer (`iss`) that scopes this mapping. Null means LiteLLM's global scope, which matches tokens from any issuer that has no issuer-specific mapping for the same claim. Immutable after creation: changing a configured value replaces the mapping and requires key_wo. When omitted, the existing scope is preserved. Requires LiteLLM 1.104.0 or later.
+	// +kubebuilder:validation:Optional
+	JwtIssuer *string `json:"jwtIssuer,omitempty" tf:"jwt_issuer,omitempty"`
+
+	// SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.application.id) of the existing virtual key, as an alternative to key_wo that never puts the raw key in configuration, plans, or state. The provider sends the bare lowercase hash as LiteLLM's token field (LiteLLM 1.104.0 and later). LiteLLM never returns it, so it is stored as configured; changing or adding it replaces the mapping, which is how a mapping is pointed at a different key. Conflicts with key_wo and key_wo_version. Identity replacements accept key_hash in place of key_wo/key_wo_version.
+	// SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.
+	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Key
+	// +kubebuilder:validation:Optional
+	KeyHash *string `json:"keyHash,omitempty" tf:"key_hash,omitempty"`
+
+	// Reference to a Key in litellm to populate keyHash.
+	// +kubebuilder:validation:Optional
+	KeyHashRef *v2.NamespacedReference `json:"keyHashRef,omitempty" tf:"-"`
+
+	// Selector for a Key in litellm to populate keyHash.
+	// +kubebuilder:validation:Optional
+	KeyHashSelector *v2.NamespacedSelector `json:"keyHashSelector,omitempty" tf:"-"`
+
 	// Raw existing LiteLLM virtual key. It is sent only to create the new mapping and is never persisted by this resource.
-	// Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM v1.98 returns no verifiable token identity.
+	// Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM returns no verifiable token identity.
 	// +kubebuilder:validation:Optional
 	KeyWoSecretRef *v2.LocalSecretKeySelector `json:"keyWoSecretRef,omitempty" tf:"-"`
 
@@ -129,7 +173,7 @@ type JWTKeyMappingStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:storageversion
 
-// JWTKeyMapping is the Schema for the JWTKeyMappings API. Manages a LiteLLM v1.98 JWT claim-to-existing-virtual-key mapping.
+// JWTKeyMapping is the Schema for the JWTKeyMappings API. Manages a LiteLLM JWT claim-to-existing-virtual-key mapping, optionally scoped to one JWT issuer.
 // +kubebuilder:printcolumn:name="SYNCED",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="READY",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
 // +kubebuilder:printcolumn:name="EXTERNAL-NAME",type="string",JSONPath=".metadata.annotations.crossplane\\.io/external-name"

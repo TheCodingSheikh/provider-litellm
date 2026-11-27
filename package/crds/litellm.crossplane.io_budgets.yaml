@@ -104,6 +104,11 @@ spec:
                       Soft budget threshold. When exceeded, alerts are triggered but requests are not blocked.
                       Soft budget in USD. Requests will NOT fail if exceeded, but will fire alerting.
                     type: number
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget through budget_id. Removing it clears the limit.
+                      Max tokens per day allowed for this budget. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens per minute limit.
@@ -152,6 +157,11 @@ spec:
                     description: |-
                       Soft budget threshold. When exceeded, alerts are triggered but requests are not blocked.
                       Soft budget in USD. Requests will NOT fail if exceeded, but will fire alerting.
+                    type: number
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget through budget_id. Removing it clears the limit.
+                      Max tokens per day allowed for this budget. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget.
                     type: number
                   tpmLimit:
                     description: |-
@@ -282,6 +292,11 @@ spec:
                     description: |-
                       Soft budget threshold. When exceeded, alerts are triggered but requests are not blocked.
                       Soft budget in USD. Requests will NOT fail if exceeded, but will fire alerting.
+                    type: number
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget through budget_id. Removing it clears the limit.
+                      Max tokens per day allowed for this budget. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget.
                     type: number
                   tpmLimit:
                     description: |-

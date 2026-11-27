@@ -16,10 +16,22 @@ spec:
     jwtClaimValueSecretRef:
       name: jwt-claim-value
       key: value
-    # Creating a mapping needs the token of an existing key, supplied through
-    # the write-only key_wo argument. A Key publishes its token to the Secret
-    # named by writeConnectionSecretToRef.
-    keyWoSecretRef:
-      name: example-key-connection
-      key: attribute.key
-    keyWoVersion: "1"
+    # The key to map, by its sha256 management identifier. That identifier is
+    # a Key's external name, so a reference resolves it with no Secret involved
+    # and the raw token never leaves LiteLLM. Requires LiteLLM 1.104.0 or later;
+    # on older proxies supply the raw token through the write-only key_wo
+    # argument instead, which a Key publishes to its connection Secret:
+    #
+    #   keyWoSecretRef:
+    #     name: example-key-connection
+    #     key: attribute.key
+    #   keyWoVersion: "1"
+    #
+    # Re-resolve on every reconcile rather than once: if the Key is ever
+    # re-created (LiteLLM deletes a user's team keys when the user leaves the
+    # team, and Crossplane then re-issues the Key), it gets a new hash, and
+    # LiteLLM deletes the mappings of the old key along with it.
+    keyHashRef:
+      name: example-key
+      policy:
+        resolve: Always

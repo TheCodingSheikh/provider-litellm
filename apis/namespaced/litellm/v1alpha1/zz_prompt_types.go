@@ -43,7 +43,7 @@ type PromptInitParameters struct {
 	// The prompt integration provider (e.g., 'langfuse', 'humanloop', 'promptlayer', 'dotprompt').
 	PromptIntegration *string `json:"promptIntegration,omitempty" tf:"prompt_integration,omitempty"`
 
-	// The prompt definition location. LiteLLM v1.98 accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because v1.98 cannot update or delete them, while existing/imported config prompts remain readable.
+	// The prompt definition location. LiteLLM accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because LiteLLM cannot update or delete them, while existing/imported config prompts remain readable.
 	// Type of prompt: config or db.
 	PromptType *string `json:"promptType,omitempty" tf:"prompt_type,omitempty"`
 
@@ -85,7 +85,7 @@ type PromptObservation struct {
 	// The prompt integration provider (e.g., 'langfuse', 'humanloop', 'promptlayer', 'dotprompt').
 	PromptIntegration *string `json:"promptIntegration,omitempty" tf:"prompt_integration,omitempty"`
 
-	// The prompt definition location. LiteLLM v1.98 accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because v1.98 cannot update or delete them, while existing/imported config prompts remain readable.
+	// The prompt definition location. LiteLLM accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because LiteLLM cannot update or delete them, while existing/imported config prompts remain readable.
 	// Type of prompt: config or db.
 	PromptType *string `json:"promptType,omitempty" tf:"prompt_type,omitempty"`
 
@@ -139,7 +139,7 @@ type PromptParameters struct {
 	// +kubebuilder:validation:Optional
 	PromptIntegration *string `json:"promptIntegration,omitempty" tf:"prompt_integration,omitempty"`
 
-	// The prompt definition location. LiteLLM v1.98 accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because v1.98 cannot update or delete them, while existing/imported config prompts remain readable.
+	// The prompt definition location. LiteLLM accepts "config" or "db"; API-managed creates use "db" when omitted. The provider rejects new config creates because LiteLLM cannot update or delete them, while existing/imported config prompts remain readable.
 	// Type of prompt: config or db.
 	// +kubebuilder:validation:Optional
 	PromptType *string `json:"promptType,omitempty" tf:"prompt_type,omitempty"`

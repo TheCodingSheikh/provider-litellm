@@ -145,8 +145,8 @@ type KeyInitParameters struct {
 	// Additional key permissions as a semantic JSON object.
 	PermissionsJSONSecretRef *v2.SecretKeySelector `json:"permissionsJsonSecretRef,omitempty" tf:"-"`
 
-	// Project ID associated with this key. When set, models and budget are validated against the project's limits.
-	// Project ID associated with this key. When set, models and budget are validated against the project's limits.
+	// Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign a project to an existing key or move it between projects, so the provider rejects that change at plan time. Removing the attribute detaches the key (an explicit null is sent).
+	// Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign or change the project of an existing key (plan-time error); removing the attribute detaches the key.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/cluster/litellm/v1alpha1.Project
 	ProjectID *string `json:"projectId,omitempty" tf:"project_id,omitempty"`
 
@@ -162,27 +162,27 @@ type KeyInitParameters struct {
 	// List of prompt IDs this key can access.
 	Prompts []*string `json:"prompts,omitempty" tf:"prompts,omitempty"`
 
-	// Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported LiteLLM v1.98.0 fields:
+	// Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported fields:
 	RouterSettings *RouterSettingsInitParameters `json:"routerSettings,omitempty" tf:"router_settings,omitempty"`
 
 	// Requests per minute limit.
 	// Requests per minute limit.
 	RpmLimit *float64 `json:"rpmLimit,omitempty" tf:"rpm_limit,omitempty"`
 
-	// Type of RPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-	// RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+	// Type of RPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+	// RPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
 	RpmLimitType *string `json:"rpmLimitType,omitempty" tf:"rpm_limit_type,omitempty"`
 
 	// Requests an asynchronous email for each successful key Create request. Requires user_id for an exact existing user with a syntactically valid email address and cannot be used with service_account_id. It is never persisted, read back, imported, or sent during Update; a successful apply does not confirm email delivery. Replacement or an ambiguous Create retry can request another email.11+ when configured.
 	// Create-only action flag that asks LiteLLM to asynchronously email the key's existing user. Requires user_id. It is write-only, is never sent during Update, and does not confirm delivery.
 	SendInviteEmail *bool `json:"sendInviteEmail,omitempty" tf:"send_invite_email,omitempty"`
 
-	// Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value.
-	// Service account ID for team-owned keys. LiteLLM v1.98 does not update this identity in place.
+	// Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value. Import restores this identity when present in the key's metadata; keep the same value explicitly configured afterward. Omitting or changing an imported non-null identity requires replacement.
+	// Service account ID for team-owned keys. LiteLLM does not update this identity in place.
 	ServiceAccountID *string `json:"serviceAccountId,omitempty" tf:"service_account_id,omitempty"`
 
-	// Soft budget warning threshold.
-	// Soft budget limit for warnings.
+	// Soft budget warning threshold. LiteLLM 1.104.0 applies it on update by writing the key's budget row; when budget_id is set that row may be shared with other keys, so the provider sends soft_budget only when it changes and warns at plan time.
+	// Soft budget limit for warnings. On update it is sent only when it changes; LiteLLM writes it to the key's budget row, which other keys may share through budget_id.
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
 	// List of tags. Note: Requires LiteLLM Enterprise license.
@@ -202,12 +202,16 @@ type KeyInitParameters struct {
 	// +kubebuilder:validation:Optional
 	TeamIDSelector *v2.Selector `json:"teamIdSelector,omitempty" tf:"-"`
 
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
+
 	// Tokens per minute limit.
 	// Tokens per minute limit.
 	TpmLimit *float64 `json:"tpmLimit,omitempty" tf:"tpm_limit,omitempty"`
 
-	// Type of TPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-	// TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+	// Type of TPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+	// TPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
 	TpmLimitType *string `json:"tpmLimitType,omitempty" tf:"tpm_limit_type,omitempty"`
 
 	// User ID associated with this key.
@@ -319,35 +323,35 @@ type KeyObservation struct {
 	// +mapType=granular
 	Permissions map[string]*string `json:"permissions,omitempty" tf:"permissions,omitempty"`
 
-	// Project ID associated with this key. When set, models and budget are validated against the project's limits.
-	// Project ID associated with this key. When set, models and budget are validated against the project's limits.
+	// Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign a project to an existing key or move it between projects, so the provider rejects that change at plan time. Removing the attribute detaches the key (an explicit null is sent).
+	// Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign or change the project of an existing key (plan-time error); removing the attribute detaches the key.
 	ProjectID *string `json:"projectId,omitempty" tf:"project_id,omitempty"`
 
 	// List of prompt IDs associated with this key.
 	// List of prompt IDs this key can access.
 	Prompts []*string `json:"prompts,omitempty" tf:"prompts,omitempty"`
 
-	// Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported LiteLLM v1.98.0 fields:
+	// Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported fields:
 	RouterSettings *RouterSettingsObservation `json:"routerSettings,omitempty" tf:"router_settings,omitempty"`
 
 	// Requests per minute limit.
 	// Requests per minute limit.
 	RpmLimit *float64 `json:"rpmLimit,omitempty" tf:"rpm_limit,omitempty"`
 
-	// Type of RPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-	// RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+	// Type of RPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+	// RPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
 	RpmLimitType *string `json:"rpmLimitType,omitempty" tf:"rpm_limit_type,omitempty"`
 
 	// Requests an asynchronous email for each successful key Create request. Requires user_id for an exact existing user with a syntactically valid email address and cannot be used with service_account_id. It is never persisted, read back, imported, or sent during Update; a successful apply does not confirm email delivery. Replacement or an ambiguous Create retry can request another email.11+ when configured.
 	// Create-only action flag that asks LiteLLM to asynchronously email the key's existing user. Requires user_id. It is write-only, is never sent during Update, and does not confirm delivery.
 	SendInviteEmail *bool `json:"sendInviteEmail,omitempty" tf:"send_invite_email,omitempty"`
 
-	// Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value.
-	// Service account ID for team-owned keys. LiteLLM v1.98 does not update this identity in place.
+	// Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value. Import restores this identity when present in the key's metadata; keep the same value explicitly configured afterward. Omitting or changing an imported non-null identity requires replacement.
+	// Service account ID for team-owned keys. LiteLLM does not update this identity in place.
 	ServiceAccountID *string `json:"serviceAccountId,omitempty" tf:"service_account_id,omitempty"`
 
-	// Soft budget warning threshold.
-	// Soft budget limit for warnings.
+	// Soft budget warning threshold. LiteLLM 1.104.0 applies it on update by writing the key's budget row; when budget_id is set that row may be shared with other keys, so the provider sends soft_budget only when it changes and warns at plan time.
+	// Soft budget limit for warnings. On update it is sent only when it changes; LiteLLM writes it to the key's budget row, which other keys may share through budget_id.
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
 	// List of tags. Note: Requires LiteLLM Enterprise license.
@@ -358,12 +362,16 @@ type KeyObservation struct {
 	// Team ID associated with this key.
 	TeamID *string `json:"teamId,omitempty" tf:"team_id,omitempty"`
 
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
+
 	// Tokens per minute limit.
 	// Tokens per minute limit.
 	TpmLimit *float64 `json:"tpmLimit,omitempty" tf:"tpm_limit,omitempty"`
 
-	// Type of TPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-	// TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+	// Type of TPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+	// TPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
 	TpmLimitType *string `json:"tpmLimitType,omitempty" tf:"tpm_limit_type,omitempty"`
 
 	// User ID associated with this key.
@@ -532,8 +540,8 @@ type KeyParameters struct {
 	// +kubebuilder:validation:Optional
 	PermissionsJSONSecretRef *v2.SecretKeySelector `json:"permissionsJsonSecretRef,omitempty" tf:"-"`
 
-	// Project ID associated with this key. When set, models and budget are validated against the project's limits.
-	// Project ID associated with this key. When set, models and budget are validated against the project's limits.
+	// Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign a project to an existing key or move it between projects, so the provider rejects that change at plan time. Removing the attribute detaches the key (an explicit null is sent).
+	// Project ID associated with this key. When set, models and budget are validated against the project's limits. LiteLLM 1.104.0 and later cannot assign or change the project of an existing key (plan-time error); removing the attribute detaches the key.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/cluster/litellm/v1alpha1.Project
 	// +kubebuilder:validation:Optional
 	ProjectID *string `json:"projectId,omitempty" tf:"project_id,omitempty"`
@@ -551,7 +559,7 @@ type KeyParameters struct {
 	// +kubebuilder:validation:Optional
 	Prompts []*string `json:"prompts,omitempty" tf:"prompts,omitempty"`
 
-	// Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported LiteLLM v1.98.0 fields:
+	// Complete key-specific router-settings document. Omitting the block leaves remote settings unmanaged. A configured block replaces the complete document on update rather than merging individual fields. Supported fields:
 	// +kubebuilder:validation:Optional
 	RouterSettings *RouterSettingsParameters `json:"routerSettings,omitempty" tf:"router_settings,omitempty"`
 
@@ -560,8 +568,8 @@ type KeyParameters struct {
 	// +kubebuilder:validation:Optional
 	RpmLimit *float64 `json:"rpmLimit,omitempty" tf:"rpm_limit,omitempty"`
 
-	// Type of RPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-	// RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+	// Type of RPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+	// RPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
 	// +kubebuilder:validation:Optional
 	RpmLimitType *string `json:"rpmLimitType,omitempty" tf:"rpm_limit_type,omitempty"`
 
@@ -570,13 +578,13 @@ type KeyParameters struct {
 	// +kubebuilder:validation:Optional
 	SendInviteEmail *bool `json:"sendInviteEmail,omitempty" tf:"send_invite_email,omitempty"`
 
-	// Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value.
-	// Service account ID for team-owned keys. LiteLLM v1.98 does not update this identity in place.
+	// Identifier for a team-owned service account. When set, the provider calls the service-account API and defaults key_alias to this value. Import restores this identity when present in the key's metadata; keep the same value explicitly configured afterward. Omitting or changing an imported non-null identity requires replacement.
+	// Service account ID for team-owned keys. LiteLLM does not update this identity in place.
 	// +kubebuilder:validation:Optional
 	ServiceAccountID *string `json:"serviceAccountId,omitempty" tf:"service_account_id,omitempty"`
 
-	// Soft budget warning threshold.
-	// Soft budget limit for warnings.
+	// Soft budget warning threshold. LiteLLM 1.104.0 applies it on update by writing the key's budget row; when budget_id is set that row may be shared with other keys, so the provider sends soft_budget only when it changes and warns at plan time.
+	// Soft budget limit for warnings. On update it is sent only when it changes; LiteLLM writes it to the key's budget row, which other keys may share through budget_id.
 	// +kubebuilder:validation:Optional
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
@@ -599,13 +607,18 @@ type KeyParameters struct {
 	// +kubebuilder:validation:Optional
 	TeamIDSelector *v2.Selector `json:"teamIdSelector,omitempty" tf:"-"`
 
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+	// +kubebuilder:validation:Optional
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
+
 	// Tokens per minute limit.
 	// Tokens per minute limit.
 	// +kubebuilder:validation:Optional
 	TpmLimit *float64 `json:"tpmLimit,omitempty" tf:"tpm_limit,omitempty"`
 
-	// Type of TPM limit enforcement. LiteLLM v1.98 accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
-	// TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
+	// Type of TPM limit enforcement. LiteLLM accepts exactly "guaranteed_throughput", "best_effort_throughput", or "dynamic" for key requests.
+	// TPM limit enforcement type. LiteLLM accepts guaranteed_throughput, best_effort_throughput, or dynamic for keys.
 	// +kubebuilder:validation:Optional
 	TpmLimitType *string `json:"tpmLimitType,omitempty" tf:"tpm_limit_type,omitempty"`
 
@@ -631,9 +644,18 @@ type RetryPolicyInitParameters struct {
 
 	ContentPolicyViolationErrorRetries *float64 `json:"contentPolicyViolationErrorRetries,omitempty" tf:"content_policy_violation_error_retries,omitempty"`
 
+	// Retries for exception types without a specific count. Requires LiteLLM 1.104.0 or later.
+	DefaultRetries *float64 `json:"defaultRetries,omitempty" tf:"default_retries,omitempty"`
+
 	InternalServerErrorRetries *float64 `json:"internalServerErrorRetries,omitempty" tf:"internal_server_error_retries,omitempty"`
 
+	// Requires LiteLLM 1.104.0 or later.
+	NotFoundErrorRetries *float64 `json:"notFoundErrorRetries,omitempty" tf:"not_found_error_retries,omitempty"`
+
 	RateLimitErrorRetries *float64 `json:"rateLimitErrorRetries,omitempty" tf:"rate_limit_error_retries,omitempty"`
+
+	// Requires LiteLLM 1.104.0 or later.
+	ServiceUnavailableErrorRetries *float64 `json:"serviceUnavailableErrorRetries,omitempty" tf:"service_unavailable_error_retries,omitempty"`
 
 	TimeoutErrorRetries *float64 `json:"timeoutErrorRetries,omitempty" tf:"timeout_error_retries,omitempty"`
 }
@@ -645,9 +667,18 @@ type RetryPolicyObservation struct {
 
 	ContentPolicyViolationErrorRetries *float64 `json:"contentPolicyViolationErrorRetries,omitempty" tf:"content_policy_violation_error_retries,omitempty"`
 
+	// Retries for exception types without a specific count. Requires LiteLLM 1.104.0 or later.
+	DefaultRetries *float64 `json:"defaultRetries,omitempty" tf:"default_retries,omitempty"`
+
 	InternalServerErrorRetries *float64 `json:"internalServerErrorRetries,omitempty" tf:"internal_server_error_retries,omitempty"`
 
+	// Requires LiteLLM 1.104.0 or later.
+	NotFoundErrorRetries *float64 `json:"notFoundErrorRetries,omitempty" tf:"not_found_error_retries,omitempty"`
+
 	RateLimitErrorRetries *float64 `json:"rateLimitErrorRetries,omitempty" tf:"rate_limit_error_retries,omitempty"`
+
+	// Requires LiteLLM 1.104.0 or later.
+	ServiceUnavailableErrorRetries *float64 `json:"serviceUnavailableErrorRetries,omitempty" tf:"service_unavailable_error_retries,omitempty"`
 
 	TimeoutErrorRetries *float64 `json:"timeoutErrorRetries,omitempty" tf:"timeout_error_retries,omitempty"`
 }
@@ -663,11 +694,23 @@ type RetryPolicyParameters struct {
 	// +kubebuilder:validation:Optional
 	ContentPolicyViolationErrorRetries *float64 `json:"contentPolicyViolationErrorRetries,omitempty" tf:"content_policy_violation_error_retries,omitempty"`
 
+	// Retries for exception types without a specific count. Requires LiteLLM 1.104.0 or later.
+	// +kubebuilder:validation:Optional
+	DefaultRetries *float64 `json:"defaultRetries,omitempty" tf:"default_retries,omitempty"`
+
 	// +kubebuilder:validation:Optional
 	InternalServerErrorRetries *float64 `json:"internalServerErrorRetries,omitempty" tf:"internal_server_error_retries,omitempty"`
 
+	// Requires LiteLLM 1.104.0 or later.
+	// +kubebuilder:validation:Optional
+	NotFoundErrorRetries *float64 `json:"notFoundErrorRetries,omitempty" tf:"not_found_error_retries,omitempty"`
+
 	// +kubebuilder:validation:Optional
 	RateLimitErrorRetries *float64 `json:"rateLimitErrorRetries,omitempty" tf:"rate_limit_error_retries,omitempty"`
+
+	// Requires LiteLLM 1.104.0 or later.
+	// +kubebuilder:validation:Optional
+	ServiceUnavailableErrorRetries *float64 `json:"serviceUnavailableErrorRetries,omitempty" tf:"service_unavailable_error_retries,omitempty"`
 
 	// +kubebuilder:validation:Optional
 	TimeoutErrorRetries *float64 `json:"timeoutErrorRetries,omitempty" tf:"timeout_error_retries,omitempty"`
@@ -715,11 +758,15 @@ type RouterSettingsInitParameters struct {
 	// Number of request retries.
 	NumRetries *float64 `json:"numRetries,omitempty" tf:"num_retries,omitempty"`
 
+	// Ordered JSON array of optional pre-call check names such as prompt_caching (LiteLLM 1.104.0 and later).
+	// Ordered JSON array of LiteLLM optional pre-call check names (for example ["prompt_caching"]). Requires LiteLLM 1.104.0 or later.
+	OptionalPreCallChecks *string `json:"optionalPreCallChecks,omitempty" tf:"optional_pre_call_checks,omitempty"`
+
 	// Retry delay in seconds; decimal values are supported.
 	// Retry delay in seconds; decimal values are supported.
 	RetryAfter *float64 `json:"retryAfter,omitempty" tf:"retry_after,omitempty"`
 
-	// Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, and internal_server_error_retries.
+	// Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, internal_server_error_retries, and, on LiteLLM 1.104.0 and later, service_unavailable_error_retries, not_found_error_retries, and default_retries.
 	RetryPolicy *RetryPolicyInitParameters `json:"retryPolicy,omitempty" tf:"retry_policy,omitempty"`
 
 	// JSON array of routing groups.
@@ -741,6 +788,10 @@ type RouterSettingsInitParameters struct {
 	// Request timeout in seconds.
 	// Request timeout in seconds.
 	Timeout *float64 `json:"timeout,omitempty" tf:"timeout,omitempty"`
+
+	// JSON object of router weights (LiteLLM 1.104.0 and later; LiteLLM rejects weights for unknown deployments).
+	// JSON object of router weights. Requires LiteLLM 1.104.0 or later; LiteLLM validates referenced deployments.
+	Weights *string `json:"weights,omitempty" tf:"weights,omitempty"`
 }
 
 type RouterSettingsObservation struct {
@@ -785,11 +836,15 @@ type RouterSettingsObservation struct {
 	// Number of request retries.
 	NumRetries *float64 `json:"numRetries,omitempty" tf:"num_retries,omitempty"`
 
+	// Ordered JSON array of optional pre-call check names such as prompt_caching (LiteLLM 1.104.0 and later).
+	// Ordered JSON array of LiteLLM optional pre-call check names (for example ["prompt_caching"]). Requires LiteLLM 1.104.0 or later.
+	OptionalPreCallChecks *string `json:"optionalPreCallChecks,omitempty" tf:"optional_pre_call_checks,omitempty"`
+
 	// Retry delay in seconds; decimal values are supported.
 	// Retry delay in seconds; decimal values are supported.
 	RetryAfter *float64 `json:"retryAfter,omitempty" tf:"retry_after,omitempty"`
 
-	// Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, and internal_server_error_retries.
+	// Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, internal_server_error_retries, and, on LiteLLM 1.104.0 and later, service_unavailable_error_retries, not_found_error_retries, and default_retries.
 	RetryPolicy *RetryPolicyObservation `json:"retryPolicy,omitempty" tf:"retry_policy,omitempty"`
 
 	// JSON array of routing groups.
@@ -811,6 +866,10 @@ type RouterSettingsObservation struct {
 	// Request timeout in seconds.
 	// Request timeout in seconds.
 	Timeout *float64 `json:"timeout,omitempty" tf:"timeout,omitempty"`
+
+	// JSON object of router weights (LiteLLM 1.104.0 and later; LiteLLM rejects weights for unknown deployments).
+	// JSON object of router weights. Requires LiteLLM 1.104.0 or later; LiteLLM validates referenced deployments.
+	Weights *string `json:"weights,omitempty" tf:"weights,omitempty"`
 }
 
 type RouterSettingsParameters struct {
@@ -865,12 +924,17 @@ type RouterSettingsParameters struct {
 	// +kubebuilder:validation:Optional
 	NumRetries *float64 `json:"numRetries,omitempty" tf:"num_retries,omitempty"`
 
+	// Ordered JSON array of optional pre-call check names such as prompt_caching (LiteLLM 1.104.0 and later).
+	// Ordered JSON array of LiteLLM optional pre-call check names (for example ["prompt_caching"]). Requires LiteLLM 1.104.0 or later.
+	// +kubebuilder:validation:Optional
+	OptionalPreCallChecks *string `json:"optionalPreCallChecks,omitempty" tf:"optional_pre_call_checks,omitempty"`
+
 	// Retry delay in seconds; decimal values are supported.
 	// Retry delay in seconds; decimal values are supported.
 	// +kubebuilder:validation:Optional
 	RetryAfter *float64 `json:"retryAfter,omitempty" tf:"retry_after,omitempty"`
 
-	// Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, and internal_server_error_retries.
+	// Typed retry counts: bad_request_error_retries, authentication_error_retries, timeout_error_retries, rate_limit_error_retries, content_policy_violation_error_retries, internal_server_error_retries, and, on LiteLLM 1.104.0 and later, service_unavailable_error_retries, not_found_error_retries, and default_retries.
 	// +kubebuilder:validation:Optional
 	RetryPolicy *RetryPolicyParameters `json:"retryPolicy,omitempty" tf:"retry_policy,omitempty"`
 
@@ -898,6 +962,11 @@ type RouterSettingsParameters struct {
 	// Request timeout in seconds.
 	// +kubebuilder:validation:Optional
 	Timeout *float64 `json:"timeout,omitempty" tf:"timeout,omitempty"`
+
+	// JSON object of router weights (LiteLLM 1.104.0 and later; LiteLLM rejects weights for unknown deployments).
+	// JSON object of router weights. Requires LiteLLM 1.104.0 or later; LiteLLM validates referenced deployments.
+	// +kubebuilder:validation:Optional
+	Weights *string `json:"weights,omitempty" tf:"weights,omitempty"`
 }
 
 // KeySpec defines the desired state of Key

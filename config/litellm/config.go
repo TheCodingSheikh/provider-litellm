@@ -14,6 +14,16 @@ const (
 	resourceBudget       = "litellm_budget"
 )
 
+// blockedOwnedElsewhere keeps `blocked` out of late initialization on Key and
+// Team. KeyBlock and TeamBlock own that flag, but late initialization copies
+// the observed value into the spec of the blocked object, which then keeps
+// enforcing it: deleting the KeyBlock unblocks the key, and the Key promptly
+// blocks it again. The attribute is Optional+Computed upstream, so leaving it
+// unset in the spec produces no diff.
+var blockedOwnedElsewhere = ujconfig.LateInitializer{
+	IgnoredFields: []string{"blocked"},
+}
+
 // Configure configures the LiteLLM resources.
 //
 // Every managed resource is served from the provider's root API group, so
@@ -52,6 +62,7 @@ func Configure(p *ujconfig.Provider) {
 	p.AddResourceConfigurator("litellm_team", func(r *ujconfig.Resource) {
 		r.ShortGroup = ""
 		r.Kind = "Team"
+		r.LateInitializer = blockedOwnedElsewhere
 		r.References["organization_id"] = ujconfig.Reference{
 			TerraformName: resourceOrganization,
 		}
@@ -87,6 +98,7 @@ func Configure(p *ujconfig.Provider) {
 	p.AddResourceConfigurator("litellm_key", func(r *ujconfig.Resource) {
 		r.ShortGroup = ""
 		r.Kind = "Key"
+		r.LateInitializer = blockedOwnedElsewhere
 		r.References["team_id"] = ujconfig.Reference{
 			TerraformName: resourceTeam,
 		}
@@ -131,6 +143,14 @@ func Configure(p *ujconfig.Provider) {
 	p.AddResourceConfigurator("litellm_user", func(r *ujconfig.Resource) {
 		r.ShortGroup = ""
 		r.Kind = "User"
+		// Like blocked on Key and Team: a TeamMember or TeamMemberAdd may own
+		// the membership, and late initialization would copy it into the
+		// User's spec, so deleting the TeamMember would be undone by the User
+		// re-adding itself to the team. teams is Optional+Computed upstream,
+		// so leaving it unset produces no diff.
+		r.LateInitializer = ujconfig.LateInitializer{
+			IgnoredFields: []string{"teams"},
+		}
 		// teams is a list of team IDs, which is what a Team's external name holds.
 		r.References["teams"] = ujconfig.Reference{
 			TerraformName: resourceTeam,
@@ -223,6 +243,13 @@ func Configure(p *ujconfig.Provider) {
 	p.AddResourceConfigurator("litellm_jwt_key_mapping", func(r *ujconfig.Resource) {
 		r.ShortGroup = ""
 		r.Kind = "JWTKeyMapping"
+		// key_hash takes a key's `sha256:<hash>` management identifier, which is
+		// exactly a Key's external name. Referencing it lets a mapping point at a
+		// Crossplane-managed Key without the raw token ever leaving LiteLLM,
+		// unlike key_wo, which has to be fed the token from a connection Secret.
+		r.References["key_hash"] = ujconfig.Reference{
+			TerraformName: "litellm_key",
+		}
 	})
 
 	p.AddResourceConfigurator("litellm_vector_store", func(r *ujconfig.Resource) {

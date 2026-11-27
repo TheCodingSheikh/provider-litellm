@@ -35,7 +35,8 @@ spec:
     schema:
       openAPIV3Schema:
         description: JWTKeyMapping is the Schema for the JWTKeyMappings API. Manages
-          a LiteLLM v1.98 JWT claim-to-existing-virtual-key mapping.
+          a LiteLLM JWT claim-to-existing-virtual-key mapping, optionally scoped to
+          one JWT issuer.
         properties:
           apiVersion:
             description: |-
@@ -85,12 +86,12 @@ spec:
                     type: boolean
                   jwtClaimName:
                     description: |-
-                      String JWT claim name. LiteLLM v1.98 accepts the empty string.
+                      String JWT claim name. LiteLLM accepts the empty string.
                       JWT claim name. Immutable after creation; LiteLLM accepts the empty string.
                     type: string
                   jwtClaimValueSecretRef:
                     description: |-
-                      String claim value. LiteLLM v1.98 accepts the empty string. The provider never includes the configured value in diagnostics.
+                      String claim value. LiteLLM accepts the empty string. The provider never includes the configured value in diagnostics.
                       Sensitive JWT claim value to match. Immutable after creation; LiteLLM accepts the empty string.
                     properties:
                       key:
@@ -107,10 +108,94 @@ spec:
                     - name
                     - namespace
                     type: object
+                  jwtIssuer:
+                    description: |-
+                      JWT issuer (iss) that scopes the mapping. Null is LiteLLM's global scope: the mapping matches tokens from any issuer that has no issuer-specific mapping for the same claim. When omitted, the existing scope is preserved, so imported and pre-2.2.0 mappings keep their scope. Changing a configured value, including from the global scope, replaces the mapping and therefore requires key_wo and key_wo_version. The empty string is rejected because LiteLLM stores it as the global scope. Requires LiteLLM 1.104.0 or later; older servers either reject the field or create a global mapping, which the provider reports as a failed create.
+                      JWT issuer (`iss`) that scopes this mapping. Null means LiteLLM's global scope, which matches tokens from any issuer that has no issuer-specific mapping for the same claim. Immutable after creation: changing a configured value replaces the mapping and requires key_wo. When omitted, the existing scope is preserved. Requires LiteLLM 1.104.0 or later.
+                    type: string
+                  keyHash:
+                    description: |-
+                      SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.application.id) of the existing virtual key, as an alternative to key_wo that never puts the raw key in configuration, plans, or state. The provider sends the bare lowercase hash as LiteLLM's token field (LiteLLM 1.104.0 and later). LiteLLM never returns it, so it is stored as configured; changing or adding it replaces the mapping, which is how a mapping is pointed at a different key. Conflicts with key_wo and key_wo_version. Identity replacements accept key_hash in place of key_wo/key_wo_version.
+                      SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.
+                    type: string
+                  keyHashRef:
+                    description: Reference to a Key in litellm to populate keyHash.
+                    properties:
+                      name:
+                        description: Name of the referenced object.
+                        type: string
+                      policy:
+                        description: Policies for referencing.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    required:
+                    - name
+                    type: object
+                  keyHashSelector:
+                    description: Selector for a Key in litellm to populate keyHash.
+                    properties:
+                      matchControllerRef:
+                        description: |-
+                          MatchControllerRef ensures an object with the same controller reference
+                          as the selecting object is selected.
+                        type: boolean
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        description: MatchLabels ensures an object with matching labels
+                          is selected.
+                        type: object
+                      policy:
+                        description: Policies for selection.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    type: object
                   keyWoSecretRef:
                     description: |-
                       Raw existing LiteLLM virtual key. It is sent only to create the new mapping and is never persisted by this resource.
-                      Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM v1.98 returns no verifiable token identity.
+                      Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM returns no verifiable token identity.
                     properties:
                       key:
                         description: The key to select.
@@ -157,12 +242,12 @@ spec:
                     type: boolean
                   jwtClaimName:
                     description: |-
-                      String JWT claim name. LiteLLM v1.98 accepts the empty string.
+                      String JWT claim name. LiteLLM accepts the empty string.
                       JWT claim name. Immutable after creation; LiteLLM accepts the empty string.
                     type: string
                   jwtClaimValueSecretRef:
                     description: |-
-                      String claim value. LiteLLM v1.98 accepts the empty string. The provider never includes the configured value in diagnostics.
+                      String claim value. LiteLLM accepts the empty string. The provider never includes the configured value in diagnostics.
                       Sensitive JWT claim value to match. Immutable after creation; LiteLLM accepts the empty string.
                     properties:
                       key:
@@ -179,10 +264,94 @@ spec:
                     - name
                     - namespace
                     type: object
+                  jwtIssuer:
+                    description: |-
+                      JWT issuer (iss) that scopes the mapping. Null is LiteLLM's global scope: the mapping matches tokens from any issuer that has no issuer-specific mapping for the same claim. When omitted, the existing scope is preserved, so imported and pre-2.2.0 mappings keep their scope. Changing a configured value, including from the global scope, replaces the mapping and therefore requires key_wo and key_wo_version. The empty string is rejected because LiteLLM stores it as the global scope. Requires LiteLLM 1.104.0 or later; older servers either reject the field or create a global mapping, which the provider reports as a failed create.
+                      JWT issuer (`iss`) that scopes this mapping. Null means LiteLLM's global scope, which matches tokens from any issuer that has no issuer-specific mapping for the same claim. Immutable after creation: changing a configured value replaces the mapping and requires key_wo. When omitted, the existing scope is preserved. Requires LiteLLM 1.104.0 or later.
+                    type: string
+                  keyHash:
+                    description: |-
+                      SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.application.id) of the existing virtual key, as an alternative to key_wo that never puts the raw key in configuration, plans, or state. The provider sends the bare lowercase hash as LiteLLM's token field (LiteLLM 1.104.0 and later). LiteLLM never returns it, so it is stored as configured; changing or adding it replaces the mapping, which is how a mapping is pointed at a different key. Conflicts with key_wo and key_wo_version. Identity replacements accept key_hash in place of key_wo/key_wo_version.
+                      SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.
+                    type: string
+                  keyHashRef:
+                    description: Reference to a Key in litellm to populate keyHash.
+                    properties:
+                      name:
+                        description: Name of the referenced object.
+                        type: string
+                      policy:
+                        description: Policies for referencing.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    required:
+                    - name
+                    type: object
+                  keyHashSelector:
+                    description: Selector for a Key in litellm to populate keyHash.
+                    properties:
+                      matchControllerRef:
+                        description: |-
+                          MatchControllerRef ensures an object with the same controller reference
+                          as the selecting object is selected.
+                        type: boolean
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        description: MatchLabels ensures an object with matching labels
+                          is selected.
+                        type: object
+                      policy:
+                        description: Policies for selection.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    type: object
                   keyWoSecretRef:
                     description: |-
                       Raw existing LiteLLM virtual key. It is sent only to create the new mapping and is never persisted by this resource.
-                      Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM v1.98 returns no verifiable token identity.
+                      Raw existing LiteLLM virtual key. Sent only on create or immutable claim-pair replacement and never stored in plan or state. In-place rotation is rejected because LiteLLM returns no verifiable token identity.
                     properties:
                       key:
                         description: The key to select.
@@ -315,8 +484,18 @@ spec:
                     type: boolean
                   jwtClaimName:
                     description: |-
-                      String JWT claim name. LiteLLM v1.98 accepts the empty string.
+                      String JWT claim name. LiteLLM accepts the empty string.
                       JWT claim name. Immutable after creation; LiteLLM accepts the empty string.
+                    type: string
+                  jwtIssuer:
+                    description: |-
+                      JWT issuer (iss) that scopes the mapping. Null is LiteLLM's global scope: the mapping matches tokens from any issuer that has no issuer-specific mapping for the same claim. When omitted, the existing scope is preserved, so imported and pre-2.2.0 mappings keep their scope. Changing a configured value, including from the global scope, replaces the mapping and therefore requires key_wo and key_wo_version. The empty string is rejected because LiteLLM stores it as the global scope. Requires LiteLLM 1.104.0 or later; older servers either reject the field or create a global mapping, which the provider reports as a failed create.
+                      JWT issuer (`iss`) that scopes this mapping. Null means LiteLLM's global scope, which matches tokens from any issuer that has no issuer-specific mapping for the same claim. Immutable after creation: changing a configured value replaces the mapping and requires key_wo. When omitted, the existing scope is preserved. Requires LiteLLM 1.104.0 or later.
+                    type: string
+                  keyHash:
+                    description: |-
+                      SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.application.id) of the existing virtual key, as an alternative to key_wo that never puts the raw key in configuration, plans, or state. The provider sends the bare lowercase hash as LiteLLM's token field (LiteLLM 1.104.0 and later). LiteLLM never returns it, so it is stored as configured; changing or adding it replaces the mapping, which is how a mapping is pointed at a different key. Conflicts with key_wo and key_wo_version. Identity replacements accept key_hash in place of key_wo/key_wo_version.
+                      SHA-256 management identifier (sha256:<64-hex>, for example litellm_key.example.id) of the existing virtual key to map, as an alternative to key_wo that keeps the raw key out of configuration. Sent as LiteLLM's token field on create; LiteLLM never returns it, so it is stored as configured. Changing it replaces the mapping. Requires LiteLLM 1.104.0 or later; conflicts with key_wo and key_wo_version.
                     type: string
                   keyWoVersion:
                     description: |-

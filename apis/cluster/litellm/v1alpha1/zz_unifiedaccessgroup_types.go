@@ -53,7 +53,7 @@ type UnifiedAccessGroupInitParameters struct {
 	// Key SHA256 management identifiers assigned to this access group. Values are sent as sorted, deduplicated bare hashes. An explicit empty list detaches every managed key.
 	AssignedKeyIds []*string `json:"assignedKeyIds,omitempty" tf:"assigned_key_ids,omitempty"`
 
-	// Team IDs assigned to this access group.
+	// Team IDs assigned to this access group. From LiteLLM 1.104.0 the API reports this list as computed: the stored team IDs, minus deleted teams, plus every team whose own access_group_ids includes this group. Manage a team link from one side only, either here or through litellm_team.access_group_ids. If a team links itself while this attribute is configured without it (including []), every plan shows a change that cannot converge. LiteLLM also rejects unknown team IDs with HTTP 400.
 	// Team IDs assigned to this access group.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/cluster/litellm/v1alpha1.Team
 	AssignedTeamIds []*string `json:"assignedTeamIds,omitempty" tf:"assigned_team_ids,omitempty"`
@@ -97,7 +97,7 @@ type UnifiedAccessGroupObservation struct {
 	// Key SHA256 management identifiers assigned to this access group. Values are sent as sorted, deduplicated bare hashes. An explicit empty list detaches every managed key.
 	AssignedKeyIds []*string `json:"assignedKeyIds,omitempty" tf:"assigned_key_ids,omitempty"`
 
-	// Team IDs assigned to this access group.
+	// Team IDs assigned to this access group. From LiteLLM 1.104.0 the API reports this list as computed: the stored team IDs, minus deleted teams, plus every team whose own access_group_ids includes this group. Manage a team link from one side only, either here or through litellm_team.access_group_ids. If a team links itself while this attribute is configured without it (including []), every plan shows a change that cannot converge. LiteLLM also rejects unknown team IDs with HTTP 400.
 	// Team IDs assigned to this access group.
 	AssignedTeamIds []*string `json:"assignedTeamIds,omitempty" tf:"assigned_team_ids,omitempty"`
 
@@ -170,7 +170,7 @@ type UnifiedAccessGroupParameters struct {
 	// +kubebuilder:validation:Optional
 	AssignedKeyIds []*string `json:"assignedKeyIds,omitempty" tf:"assigned_key_ids,omitempty"`
 
-	// Team IDs assigned to this access group.
+	// Team IDs assigned to this access group. From LiteLLM 1.104.0 the API reports this list as computed: the stored team IDs, minus deleted teams, plus every team whose own access_group_ids includes this group. Manage a team link from one side only, either here or through litellm_team.access_group_ids. If a team links itself while this attribute is configured without it (including []), every plan shows a change that cannot converge. LiteLLM also rejects unknown team IDs with HTTP 400.
 	// Team IDs assigned to this access group.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/cluster/litellm/v1alpha1.Team
 	// +kubebuilder:validation:Optional

@@ -16,5 +16,10 @@ spec:
     userEmail: crossplane-example@example.com
     userRole: internal_user
     autoCreateKey: false
-    teamsRefs:
-      - name: example-team
+    # The TeamMember example puts this user in example-team. Membership needs
+    # exactly one owner: listing the team here as well makes the User and the
+    # TeamMember race to add the same member, and whichever loses fails. Use
+    # teamsRefs instead when no TeamMember manages the membership:
+    #
+    #   teamsRefs:
+    #     - name: example-team

@@ -934,6 +934,11 @@ func (in *BudgetInitParameters) DeepCopyInto(out *BudgetInitParameters) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
+	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
 		*out = new(float64)
@@ -1021,6 +1026,11 @@ func (in *BudgetObservation) DeepCopyInto(out *BudgetObservation) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
+	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
 		*out = new(float64)
@@ -1068,6 +1078,11 @@ func (in *BudgetParameters) DeepCopyInto(out *BudgetParameters) {
 	}
 	if in.SoftBudget != nil {
 		in, out := &in.SoftBudget, &out.SoftBudget
+		*out = new(float64)
+		**out = **in
+	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
 		*out = new(float64)
 		**out = **in
 	}
@@ -2278,6 +2293,26 @@ func (in *JWTKeyMappingInitParameters) DeepCopyInto(out *JWTKeyMappingInitParame
 		*out = new(v2.SecretKeySelector)
 		**out = **in
 	}
+	if in.JwtIssuer != nil {
+		in, out := &in.JwtIssuer, &out.JwtIssuer
+		*out = new(string)
+		**out = **in
+	}
+	if in.KeyHash != nil {
+		in, out := &in.KeyHash, &out.KeyHash
+		*out = new(string)
+		**out = **in
+	}
+	if in.KeyHashRef != nil {
+		in, out := &in.KeyHashRef, &out.KeyHashRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.KeyHashSelector != nil {
+		in, out := &in.KeyHashSelector, &out.KeyHashSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.KeyWoSecretRef != nil {
 		in, out := &in.KeyWoSecretRef, &out.KeyWoSecretRef
 		*out = new(v2.SecretKeySelector)
@@ -2360,6 +2395,16 @@ func (in *JWTKeyMappingObservation) DeepCopyInto(out *JWTKeyMappingObservation) 
 		*out = new(string)
 		**out = **in
 	}
+	if in.JwtIssuer != nil {
+		in, out := &in.JwtIssuer, &out.JwtIssuer
+		*out = new(string)
+		**out = **in
+	}
+	if in.KeyHash != nil {
+		in, out := &in.KeyHash, &out.KeyHash
+		*out = new(string)
+		**out = **in
+	}
 	if in.KeyWoVersion != nil {
 		in, out := &in.KeyWoVersion, &out.KeyWoVersion
 		*out = new(string)
@@ -2404,6 +2449,26 @@ func (in *JWTKeyMappingParameters) DeepCopyInto(out *JWTKeyMappingParameters) {
 		in, out := &in.JwtClaimValueSecretRef, &out.JwtClaimValueSecretRef
 		*out = new(v2.SecretKeySelector)
 		**out = **in
+	}
+	if in.JwtIssuer != nil {
+		in, out := &in.JwtIssuer, &out.JwtIssuer
+		*out = new(string)
+		**out = **in
+	}
+	if in.KeyHash != nil {
+		in, out := &in.KeyHash, &out.KeyHash
+		*out = new(string)
+		**out = **in
+	}
+	if in.KeyHashRef != nil {
+		in, out := &in.KeyHashRef, &out.KeyHashRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.KeyHashSelector != nil {
+		in, out := &in.KeyHashSelector, &out.KeyHashSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.KeyWoSecretRef != nil {
 		in, out := &in.KeyWoSecretRef, &out.KeyWoSecretRef
@@ -3016,6 +3081,11 @@ func (in *KeyInitParameters) DeepCopyInto(out *KeyInitParameters) {
 		*out = new(v2.Selector)
 		(*in).DeepCopyInto(*out)
 	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
+	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
 		*out = new(float64)
@@ -3360,6 +3430,11 @@ func (in *KeyObservation) DeepCopyInto(out *KeyObservation) {
 	if in.TeamID != nil {
 		in, out := &in.TeamID, &out.TeamID
 		*out = new(string)
+		**out = **in
+	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
 		**out = **in
 	}
 	if in.TpmLimit != nil {
@@ -3730,6 +3805,11 @@ func (in *KeyParameters) DeepCopyInto(out *KeyParameters) {
 		in, out := &in.TeamIDSelector, &out.TeamIDSelector
 		*out = new(v2.Selector)
 		(*in).DeepCopyInto(*out)
+	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
 	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
@@ -7041,6 +7121,11 @@ func (in *ProjectInitParameters) DeepCopyInto(out *ProjectInitParameters) {
 		*out = new(v2.Selector)
 		(*in).DeepCopyInto(*out)
 	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
+	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
 		*out = new(float64)
@@ -7244,6 +7329,11 @@ func (in *ProjectObservation) DeepCopyInto(out *ProjectObservation) {
 		*out = new(string)
 		**out = **in
 	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
+	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
 		*out = new(float64)
@@ -7424,6 +7514,11 @@ func (in *ProjectParameters) DeepCopyInto(out *ProjectParameters) {
 		in, out := &in.TeamIDSelector, &out.TeamIDSelector
 		*out = new(v2.Selector)
 		(*in).DeepCopyInto(*out)
+	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
 	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
@@ -7859,13 +7954,28 @@ func (in *RetryPolicyInitParameters) DeepCopyInto(out *RetryPolicyInitParameters
 		*out = new(float64)
 		**out = **in
 	}
+	if in.DefaultRetries != nil {
+		in, out := &in.DefaultRetries, &out.DefaultRetries
+		*out = new(float64)
+		**out = **in
+	}
 	if in.InternalServerErrorRetries != nil {
 		in, out := &in.InternalServerErrorRetries, &out.InternalServerErrorRetries
 		*out = new(float64)
 		**out = **in
 	}
+	if in.NotFoundErrorRetries != nil {
+		in, out := &in.NotFoundErrorRetries, &out.NotFoundErrorRetries
+		*out = new(float64)
+		**out = **in
+	}
 	if in.RateLimitErrorRetries != nil {
 		in, out := &in.RateLimitErrorRetries, &out.RateLimitErrorRetries
+		*out = new(float64)
+		**out = **in
+	}
+	if in.ServiceUnavailableErrorRetries != nil {
+		in, out := &in.ServiceUnavailableErrorRetries, &out.ServiceUnavailableErrorRetries
 		*out = new(float64)
 		**out = **in
 	}
@@ -7904,13 +8014,28 @@ func (in *RetryPolicyObservation) DeepCopyInto(out *RetryPolicyObservation) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.DefaultRetries != nil {
+		in, out := &in.DefaultRetries, &out.DefaultRetries
+		*out = new(float64)
+		**out = **in
+	}
 	if in.InternalServerErrorRetries != nil {
 		in, out := &in.InternalServerErrorRetries, &out.InternalServerErrorRetries
 		*out = new(float64)
 		**out = **in
 	}
+	if in.NotFoundErrorRetries != nil {
+		in, out := &in.NotFoundErrorRetries, &out.NotFoundErrorRetries
+		*out = new(float64)
+		**out = **in
+	}
 	if in.RateLimitErrorRetries != nil {
 		in, out := &in.RateLimitErrorRetries, &out.RateLimitErrorRetries
+		*out = new(float64)
+		**out = **in
+	}
+	if in.ServiceUnavailableErrorRetries != nil {
+		in, out := &in.ServiceUnavailableErrorRetries, &out.ServiceUnavailableErrorRetries
 		*out = new(float64)
 		**out = **in
 	}
@@ -7949,13 +8074,28 @@ func (in *RetryPolicyParameters) DeepCopyInto(out *RetryPolicyParameters) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.DefaultRetries != nil {
+		in, out := &in.DefaultRetries, &out.DefaultRetries
+		*out = new(float64)
+		**out = **in
+	}
 	if in.InternalServerErrorRetries != nil {
 		in, out := &in.InternalServerErrorRetries, &out.InternalServerErrorRetries
 		*out = new(float64)
 		**out = **in
 	}
+	if in.NotFoundErrorRetries != nil {
+		in, out := &in.NotFoundErrorRetries, &out.NotFoundErrorRetries
+		*out = new(float64)
+		**out = **in
+	}
 	if in.RateLimitErrorRetries != nil {
 		in, out := &in.RateLimitErrorRetries, &out.RateLimitErrorRetries
+		*out = new(float64)
+		**out = **in
+	}
+	if in.ServiceUnavailableErrorRetries != nil {
+		in, out := &in.ServiceUnavailableErrorRetries, &out.ServiceUnavailableErrorRetries
 		*out = new(float64)
 		**out = **in
 	}
@@ -8029,6 +8169,11 @@ func (in *RouterSettingsInitParameters) DeepCopyInto(out *RouterSettingsInitPara
 		*out = new(float64)
 		**out = **in
 	}
+	if in.OptionalPreCallChecks != nil {
+		in, out := &in.OptionalPreCallChecks, &out.OptionalPreCallChecks
+		*out = new(string)
+		**out = **in
+	}
 	if in.RetryAfter != nil {
 		in, out := &in.RetryAfter, &out.RetryAfter
 		*out = new(float64)
@@ -8062,6 +8207,11 @@ func (in *RouterSettingsInitParameters) DeepCopyInto(out *RouterSettingsInitPara
 	if in.Timeout != nil {
 		in, out := &in.Timeout, &out.Timeout
 		*out = new(float64)
+		**out = **in
+	}
+	if in.Weights != nil {
+		in, out := &in.Weights, &out.Weights
+		*out = new(string)
 		**out = **in
 	}
 }
@@ -8129,6 +8279,11 @@ func (in *RouterSettingsObservation) DeepCopyInto(out *RouterSettingsObservation
 		*out = new(float64)
 		**out = **in
 	}
+	if in.OptionalPreCallChecks != nil {
+		in, out := &in.OptionalPreCallChecks, &out.OptionalPreCallChecks
+		*out = new(string)
+		**out = **in
+	}
 	if in.RetryAfter != nil {
 		in, out := &in.RetryAfter, &out.RetryAfter
 		*out = new(float64)
@@ -8162,6 +8317,11 @@ func (in *RouterSettingsObservation) DeepCopyInto(out *RouterSettingsObservation
 	if in.Timeout != nil {
 		in, out := &in.Timeout, &out.Timeout
 		*out = new(float64)
+		**out = **in
+	}
+	if in.Weights != nil {
+		in, out := &in.Weights, &out.Weights
+		*out = new(string)
 		**out = **in
 	}
 }
@@ -8229,6 +8389,11 @@ func (in *RouterSettingsParameters) DeepCopyInto(out *RouterSettingsParameters) 
 		*out = new(float64)
 		**out = **in
 	}
+	if in.OptionalPreCallChecks != nil {
+		in, out := &in.OptionalPreCallChecks, &out.OptionalPreCallChecks
+		*out = new(string)
+		**out = **in
+	}
 	if in.RetryAfter != nil {
 		in, out := &in.RetryAfter, &out.RetryAfter
 		*out = new(float64)
@@ -8262,6 +8427,11 @@ func (in *RouterSettingsParameters) DeepCopyInto(out *RouterSettingsParameters) 
 	if in.Timeout != nil {
 		in, out := &in.Timeout, &out.Timeout
 		*out = new(float64)
+		**out = **in
+	}
+	if in.Weights != nil {
+		in, out := &in.Weights, &out.Weights
+		*out = new(string)
 		**out = **in
 	}
 }
@@ -9687,6 +9857,11 @@ func (in *TeamInitParameters) DeepCopyInto(out *TeamInitParameters) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
+	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
 		*out = new(float64)
@@ -10388,6 +10563,11 @@ func (in *TeamObservation) DeepCopyInto(out *TeamObservation) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
+		*out = new(float64)
+		**out = **in
+	}
 	if in.TpmLimit != nil {
 		in, out := &in.TpmLimit, &out.TpmLimit
 		*out = new(float64)
@@ -10620,6 +10800,11 @@ func (in *TeamParameters) DeepCopyInto(out *TeamParameters) {
 	}
 	if in.TeamMemberTpmLimit != nil {
 		in, out := &in.TeamMemberTpmLimit, &out.TeamMemberTpmLimit
+		*out = new(float64)
+		**out = **in
+	}
+	if in.TpdLimit != nil {
+		in, out := &in.TpdLimit, &out.TpdLimit
 		*out = new(float64)
 		**out = **in
 	}

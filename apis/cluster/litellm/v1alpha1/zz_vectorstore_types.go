@@ -19,8 +19,8 @@ type VectorStoreInitParameters struct {
 	// Custom LLM provider for the vector store.
 	CustomLlmProvider *string `json:"customLlmProvider,omitempty" tf:"custom_llm_provider,omitempty"`
 
-	// The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM v1.98 does not accept this field on update, so changing or removing an owned value replaces the vector store.
-	// Name of the LiteLLM credential to use. Changes require replacement because LiteLLM v1.98 does not accept this field on update.
+	// The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM does not accept this field on update, so changing or removing an owned value replaces the vector store.
+	// Name of the LiteLLM credential to use. Changes require replacement because LiteLLM does not accept this field on update.
 	LitellmCredentialName *string `json:"litellmCredentialName,omitempty" tf:"litellm_credential_name,omitempty"`
 
 	LitellmParams map[string]*string `json:"litellmParamsSecretRef,omitempty" tf:"-"`
@@ -52,8 +52,8 @@ type VectorStoreObservation struct {
 	// The internal resource identifier.
 	ID *string `json:"id,omitempty" tf:"id,omitempty"`
 
-	// The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM v1.98 does not accept this field on update, so changing or removing an owned value replaces the vector store.
-	// Name of the LiteLLM credential to use. Changes require replacement because LiteLLM v1.98 does not accept this field on update.
+	// The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM does not accept this field on update, so changing or removing an owned value replaces the vector store.
+	// Name of the LiteLLM credential to use. Changes require replacement because LiteLLM does not accept this field on update.
 	LitellmCredentialName *string `json:"litellmCredentialName,omitempty" tf:"litellm_credential_name,omitempty"`
 
 	// Internal ownership marker for litellm_credential_name.
@@ -93,13 +93,13 @@ type VectorStoreParameters struct {
 	// +kubebuilder:validation:Optional
 	CustomLlmProvider *string `json:"customLlmProvider,omitempty" tf:"custom_llm_provider,omitempty"`
 
-	// The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM v1.98 does not accept this field on update, so changing or removing an owned value replaces the vector store.
-	// Name of the LiteLLM credential to use. Changes require replacement because LiteLLM v1.98 does not accept this field on update.
+	// The name of the LiteLLM credential to use for authenticating with the provider. LiteLLM does not accept this field on update, so changing or removing an owned value replaces the vector store.
+	// Name of the LiteLLM credential to use. Changes require replacement because LiteLLM does not accept this field on update.
 	// +kubebuilder:validation:Optional
 	LitellmCredentialName *string `json:"litellmCredentialName,omitempty" tf:"litellm_credential_name,omitempty"`
 
 	// A map of string key-value pairs containing additional LiteLLM-specific parameters. Changing or removing this create-only map replaces the vector store.
-	// Additional LiteLLM parameters. Changes require replacement because LiteLLM v1.98 does not accept this field on update.
+	// Additional LiteLLM parameters. Changes require replacement because LiteLLM does not accept this field on update.
 	// +kubebuilder:validation:Optional
 	LitellmParamsSecretRef *v2.SecretReference `json:"litellmParamsSecretRef,omitempty" tf:"-"`
 

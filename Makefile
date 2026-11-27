@@ -22,8 +22,8 @@ export TERRAFORM_PROVIDER_REPO ?= https://github.com/ncecere/terraform-provider-
 # the upstream fixes required by the observe-before-create model that upjet
 # uses, and hack/build-terraform-provider.sh for how they are applied. REF may
 # be a tag or a commit.
-export TERRAFORM_PROVIDER_REF ?= v2.1.0
-export TERRAFORM_PROVIDER_VERSION ?= 2.1.0
+export TERRAFORM_PROVIDER_REF ?= v2.2.3
+export TERRAFORM_PROVIDER_VERSION ?= 2.2.3
 export TERRAFORM_PROVIDER_DOWNLOAD_NAME ?= terraform-provider-litellm
 export TERRAFORM_NATIVE_PROVIDER_BINARY ?= terraform-provider-litellm_v$(TERRAFORM_PROVIDER_VERSION)
 export TERRAFORM_DOCS_PATH ?= docs/resources

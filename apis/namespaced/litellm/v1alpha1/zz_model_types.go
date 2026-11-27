@@ -33,12 +33,12 @@ type ModelInitParameters struct {
 	AdditionalLitellmParamsJSONSecretRef *v2.LocalSecretKeySelector `json:"additionalLitellmParamsJsonSecretRef,omitempty" tf:"-"`
 
 	// map(string). A map of arbitrary additional fields that will be merged into the model_info object sent to the LiteLLM API. The main use case is declaring capability flags (supports_vision, supports_function_calling, supports_reasoning, supports_response_schema, …) for models that are missing from LiteLLM's model cost map, so that /model/info and /v1/models advertise the model's capabilities to clients.
-	// Additional fields to store in model_info, e.g. capability flags (supports_vision, supports_function_calling, supports_reasoning, …) for models missing from LiteLLM's model cost map. Values are strings and are converted to native JSON types (int, float, bool, JSON) for the API. Only keys configured here are managed; fields LiteLLM derives from its model cost map are left alone.
+	// Additional fields to store in model_info, e.g. capability flags (supports_vision, supports_function_calling, supports_reasoning, …) for models missing from LiteLLM's model cost map. Values are strings and are converted to native JSON types (int, float, bool, JSON) for the API. Only keys configured here are managed; fields LiteLLM derives from its model cost map are left alone. Pricing keys are rejected: LiteLLM 1.102.0 and later ignore pricing in model_info, so set custom prices with the dedicated cost attributes or additional_litellm_params.
 	// +mapType=granular
 	AdditionalModelInfo map[string]*string `json:"additionalModelInfo,omitempty" tf:"additional_model_info,omitempty"`
 
 	// a lossless JSON-object sibling for heterogeneous custom model_info values. Use this attribute when string coercion in additional_model_info cannot preserve the intended type.
-	// Sensitive lossless JSON-object sibling for heterogeneous model_info fields. Keys cannot overlap additional_model_info or fields managed by dedicated attributes. Any change replaces the model so LiteLLM cannot retain removed nested values.
+	// Sensitive lossless JSON-object sibling for heterogeneous model_info fields. Keys cannot overlap additional_model_info or fields managed by dedicated attributes, and pricing keys are rejected because LiteLLM 1.102.0 and later ignore pricing in model_info. Any change replaces the model so LiteLLM cannot retain removed nested values.
 	AdditionalModelInfoJSONSecretRef *v2.LocalSecretKeySelector `json:"additionalModelInfoJsonSecretRef,omitempty" tf:"-"`
 
 	// string (Sensitive). AWS access key ID for AWS-based models.
@@ -81,7 +81,7 @@ type ModelInitParameters struct {
 	// Input cost per second.
 	InputCostPerSecond *float64 `json:"inputCostPerSecond,omitempty" tf:"input_cost_per_second,omitempty"`
 
-	// string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration.
+	// string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration. Removing it detaches the credential in place. The provider sends an empty string, which LiteLLM 1.98.0 stores as the cleared value; LiteLLM 1.104.0 rejects that before any write and detaches only for an explicit null, so the provider then retries once with null.
 	// Name of the credential to use for this model. References a credential created via litellm_credential resource.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Credential
 	LitellmCredentialName *string `json:"litellmCredentialName,omitempty" tf:"litellm_credential_name,omitempty"`
@@ -98,7 +98,7 @@ type ModelInitParameters struct {
 	// Merge reasoning content in choices.
 	MergeReasoningContentInChoices *bool `json:"mergeReasoningContentInChoices,omitempty" tf:"merge_reasoning_content_in_choices,omitempty"`
 
-	// string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM v1.98 keeps this request field extensible rather than declaring an endpoint enum; common values include:
+	// string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM keeps this request field extensible rather than declaring an endpoint enum; common values include:
 	// Model mode. Supported values: chat, completion, embedding, audio_speech, audio_transcription, image_generation, video_generation, batch, rerank, realtime, responses, ocr, moderation.
 	Mode *string `json:"mode,omitempty" tf:"mode,omitempty"`
 
@@ -134,7 +134,7 @@ type ModelInitParameters struct {
 	// Requests per minute limit.
 	Rpm *float64 `json:"rpm,omitempty" tf:"rpm,omitempty"`
 
-	// string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM v1.98 does not provide a reliable in-place detach operation.
+	// string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM does not provide a reliable in-place detach operation.
 	// Team ID to associate with this model.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Team
 	TeamID *string `json:"teamId,omitempty" tf:"team_id,omitempty"`
@@ -155,7 +155,7 @@ type ModelInitParameters struct {
 	// Enable thinking/reasoning mode.
 	ThinkingEnabled *bool `json:"thinkingEnabled,omitempty" tf:"thinking_enabled,omitempty"`
 
-	// string. The usage tier for this model. LiteLLM v1.98 accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".
+	// string. The usage tier for this model. LiteLLM accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".
 	// Model tier: free or paid.
 	Tier *string `json:"tier,omitempty" tf:"tier,omitempty"`
 
@@ -195,7 +195,7 @@ type ModelObservation struct {
 	AdditionalLitellmParamsConfigured *bool `json:"additionalLitellmParamsConfigured,omitempty" tf:"additional_litellm_params_configured,omitempty"`
 
 	// map(string). A map of arbitrary additional fields that will be merged into the model_info object sent to the LiteLLM API. The main use case is declaring capability flags (supports_vision, supports_function_calling, supports_reasoning, supports_response_schema, …) for models that are missing from LiteLLM's model cost map, so that /model/info and /v1/models advertise the model's capabilities to clients.
-	// Additional fields to store in model_info, e.g. capability flags (supports_vision, supports_function_calling, supports_reasoning, …) for models missing from LiteLLM's model cost map. Values are strings and are converted to native JSON types (int, float, bool, JSON) for the API. Only keys configured here are managed; fields LiteLLM derives from its model cost map are left alone.
+	// Additional fields to store in model_info, e.g. capability flags (supports_vision, supports_function_calling, supports_reasoning, …) for models missing from LiteLLM's model cost map. Values are strings and are converted to native JSON types (int, float, bool, JSON) for the API. Only keys configured here are managed; fields LiteLLM derives from its model cost map are left alone. Pricing keys are rejected: LiteLLM 1.102.0 and later ignore pricing in model_info, so set custom prices with the dedicated cost attributes or additional_litellm_params.
 	// +mapType=granular
 	AdditionalModelInfo map[string]*string `json:"additionalModelInfo,omitempty" tf:"additional_model_info,omitempty"`
 
@@ -229,7 +229,7 @@ type ModelObservation struct {
 	// Input cost per second.
 	InputCostPerSecond *float64 `json:"inputCostPerSecond,omitempty" tf:"input_cost_per_second,omitempty"`
 
-	// string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration.
+	// string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration. Removing it detaches the credential in place. The provider sends an empty string, which LiteLLM 1.98.0 stores as the cleared value; LiteLLM 1.104.0 rejects that before any write and detaches only for an explicit null, so the provider then retries once with null.
 	// Name of the credential to use for this model. References a credential created via litellm_credential resource.
 	LitellmCredentialName *string `json:"litellmCredentialName,omitempty" tf:"litellm_credential_name,omitempty"`
 
@@ -237,7 +237,7 @@ type ModelObservation struct {
 	// Merge reasoning content in choices.
 	MergeReasoningContentInChoices *bool `json:"mergeReasoningContentInChoices,omitempty" tf:"merge_reasoning_content_in_choices,omitempty"`
 
-	// string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM v1.98 keeps this request field extensible rather than declaring an endpoint enum; common values include:
+	// string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM keeps this request field extensible rather than declaring an endpoint enum; common values include:
 	// Model mode. Supported values: chat, completion, embedding, audio_speech, audio_transcription, image_generation, video_generation, batch, rerank, realtime, responses, ocr, moderation.
 	Mode *string `json:"mode,omitempty" tf:"mode,omitempty"`
 
@@ -269,7 +269,7 @@ type ModelObservation struct {
 	// Requests per minute limit.
 	Rpm *float64 `json:"rpm,omitempty" tf:"rpm,omitempty"`
 
-	// string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM v1.98 does not provide a reliable in-place detach operation.
+	// string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM does not provide a reliable in-place detach operation.
 	// Team ID to associate with this model.
 	TeamID *string `json:"teamId,omitempty" tf:"team_id,omitempty"`
 
@@ -281,7 +281,7 @@ type ModelObservation struct {
 	// Enable thinking/reasoning mode.
 	ThinkingEnabled *bool `json:"thinkingEnabled,omitempty" tf:"thinking_enabled,omitempty"`
 
-	// string. The usage tier for this model. LiteLLM v1.98 accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".
+	// string. The usage tier for this model. LiteLLM accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".
 	// Model tier: free or paid.
 	Tier *string `json:"tier,omitempty" tf:"tier,omitempty"`
 
@@ -318,13 +318,13 @@ type ModelParameters struct {
 	AdditionalLitellmParamsJSONSecretRef *v2.LocalSecretKeySelector `json:"additionalLitellmParamsJsonSecretRef,omitempty" tf:"-"`
 
 	// map(string). A map of arbitrary additional fields that will be merged into the model_info object sent to the LiteLLM API. The main use case is declaring capability flags (supports_vision, supports_function_calling, supports_reasoning, supports_response_schema, …) for models that are missing from LiteLLM's model cost map, so that /model/info and /v1/models advertise the model's capabilities to clients.
-	// Additional fields to store in model_info, e.g. capability flags (supports_vision, supports_function_calling, supports_reasoning, …) for models missing from LiteLLM's model cost map. Values are strings and are converted to native JSON types (int, float, bool, JSON) for the API. Only keys configured here are managed; fields LiteLLM derives from its model cost map are left alone.
+	// Additional fields to store in model_info, e.g. capability flags (supports_vision, supports_function_calling, supports_reasoning, …) for models missing from LiteLLM's model cost map. Values are strings and are converted to native JSON types (int, float, bool, JSON) for the API. Only keys configured here are managed; fields LiteLLM derives from its model cost map are left alone. Pricing keys are rejected: LiteLLM 1.102.0 and later ignore pricing in model_info, so set custom prices with the dedicated cost attributes or additional_litellm_params.
 	// +kubebuilder:validation:Optional
 	// +mapType=granular
 	AdditionalModelInfo map[string]*string `json:"additionalModelInfo,omitempty" tf:"additional_model_info,omitempty"`
 
 	// a lossless JSON-object sibling for heterogeneous custom model_info values. Use this attribute when string coercion in additional_model_info cannot preserve the intended type.
-	// Sensitive lossless JSON-object sibling for heterogeneous model_info fields. Keys cannot overlap additional_model_info or fields managed by dedicated attributes. Any change replaces the model so LiteLLM cannot retain removed nested values.
+	// Sensitive lossless JSON-object sibling for heterogeneous model_info fields. Keys cannot overlap additional_model_info or fields managed by dedicated attributes, and pricing keys are rejected because LiteLLM 1.102.0 and later ignore pricing in model_info. Any change replaces the model so LiteLLM cannot retain removed nested values.
 	// +kubebuilder:validation:Optional
 	AdditionalModelInfoJSONSecretRef *v2.LocalSecretKeySelector `json:"additionalModelInfoJsonSecretRef,omitempty" tf:"-"`
 
@@ -378,7 +378,7 @@ type ModelParameters struct {
 	// +kubebuilder:validation:Optional
 	InputCostPerSecond *float64 `json:"inputCostPerSecond,omitempty" tf:"input_cost_per_second,omitempty"`
 
-	// string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration.
+	// string. Name of a credential created via litellm_credential resource. This allows you to reference stored credentials instead of providing API keys directly in the model configuration. Removing it detaches the credential in place. The provider sends an empty string, which LiteLLM 1.98.0 stores as the cleared value; LiteLLM 1.104.0 rejects that before any write and detaches only for an explicit null, so the provider then retries once with null.
 	// Name of the credential to use for this model. References a credential created via litellm_credential resource.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Credential
 	// +kubebuilder:validation:Optional
@@ -397,7 +397,7 @@ type ModelParameters struct {
 	// +kubebuilder:validation:Optional
 	MergeReasoningContentInChoices *bool `json:"mergeReasoningContentInChoices,omitempty" tf:"merge_reasoning_content_in_choices,omitempty"`
 
-	// string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM v1.98 keeps this request field extensible rather than declaring an endpoint enum; common values include:
+	// string. The intended use of the model. Removing an owned mode replaces the model because LiteLLM may infer and retain a mode during updates. LiteLLM keeps this request field extensible rather than declaring an endpoint enum; common values include:
 	// Model mode. Supported values: chat, completion, embedding, audio_speech, audio_transcription, image_generation, video_generation, batch, rerank, realtime, responses, ocr, moderation.
 	// +kubebuilder:validation:Optional
 	Mode *string `json:"mode,omitempty" tf:"mode,omitempty"`
@@ -442,7 +442,7 @@ type ModelParameters struct {
 	// +kubebuilder:validation:Optional
 	Rpm *float64 `json:"rpm,omitempty" tf:"rpm,omitempty"`
 
-	// string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM v1.98 does not provide a reliable in-place detach operation.
+	// string. Associate the model with a specific team. Changing or removing an owned team association replaces the model because LiteLLM does not provide a reliable in-place detach operation.
 	// Team ID to associate with this model.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Team
 	// +kubebuilder:validation:Optional
@@ -466,7 +466,7 @@ type ModelParameters struct {
 	// +kubebuilder:validation:Optional
 	ThinkingEnabled *bool `json:"thinkingEnabled,omitempty" tf:"thinking_enabled,omitempty"`
 
-	// string. The usage tier for this model. LiteLLM v1.98 accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".
+	// string. The usage tier for this model. LiteLLM accepts exactly "free" or "paid"; the provider validates the value during planning. Default: "free".
 	// Model tier: free or paid.
 	// +kubebuilder:validation:Optional
 	Tier *string `json:"tier,omitempty" tf:"tier,omitempty"`

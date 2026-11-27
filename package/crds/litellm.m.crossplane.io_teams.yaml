@@ -94,7 +94,7 @@ spec:
                     additionalProperties:
                       type: string
                     description: |-
-                      Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays.
+                      Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays. Booleans and numbers stored by LiteLLM (for example disable_global_guardrails = true, which the LiteLLM admin UI writes) are read as their JSON text ("true"), but this map always writes strings. To send a real boolean or number, manage that key with metadata_json. A configured string such as "true" that matches a remote boolean true shows no drift, but the next metadata update writes it back as the string "true", which LiteLLM's boolean checks (for example disable_global_guardrails) do not honor.
                       Arbitrary metadata for the team.
                     type: object
                     x-kubernetes-map-type: granular
@@ -290,8 +290,8 @@ spec:
                     type: number
                   rpmLimitType:
                     description: |-
-                      Create-only RPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-                      Create-only RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+                      Create-only RPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+                      Create-only RPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
                     type: string
                   tags:
                     description: |-
@@ -337,6 +337,11 @@ spec:
                       Default tokens per minute limit for each team member.
                       Default TPM limit for team members.
                     type: number
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+                      Tokens per day limit for the team. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens per minute limit for the team.
@@ -344,8 +349,8 @@ spec:
                     type: number
                   tpmLimitType:
                     description: |-
-                      Create-only TPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-                      Create-only TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+                      Create-only TPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+                      Create-only TPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
                     type: string
                 type: object
               initProvider:
@@ -395,7 +400,7 @@ spec:
                     additionalProperties:
                       type: string
                     description: |-
-                      Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays.
+                      Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays. Booleans and numbers stored by LiteLLM (for example disable_global_guardrails = true, which the LiteLLM admin UI writes) are read as their JSON text ("true"), but this map always writes strings. To send a real boolean or number, manage that key with metadata_json. A configured string such as "true" that matches a remote boolean true shows no drift, but the next metadata update writes it back as the string "true", which LiteLLM's boolean checks (for example disable_global_guardrails) do not honor.
                       Arbitrary metadata for the team.
                     type: object
                     x-kubernetes-map-type: granular
@@ -591,8 +596,8 @@ spec:
                     type: number
                   rpmLimitType:
                     description: |-
-                      Create-only RPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-                      Create-only RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+                      Create-only RPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+                      Create-only RPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
                     type: string
                   tags:
                     description: |-
@@ -638,6 +643,11 @@ spec:
                       Default tokens per minute limit for each team member.
                       Default TPM limit for team members.
                     type: number
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+                      Tokens per day limit for the team. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens per minute limit for the team.
@@ -645,8 +655,8 @@ spec:
                     type: number
                   tpmLimitType:
                     description: |-
-                      Create-only TPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-                      Create-only TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+                      Create-only TPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+                      Create-only TPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
                     type: string
                 type: object
               managementPolicies:
@@ -754,7 +764,7 @@ spec:
                     additionalProperties:
                       type: string
                     description: |-
-                      Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays.
+                      Legacy metadata map. Values are strings; use jsonencode() for historically supported objects and arrays. Booleans and numbers stored by LiteLLM (for example disable_global_guardrails = true, which the LiteLLM admin UI writes) are read as their JSON text ("true"), but this map always writes strings. To send a real boolean or number, manage that key with metadata_json. A configured string such as "true" that matches a remote boolean true shows no drift, but the next metadata update writes it back as the string "true", which LiteLLM's boolean checks (for example disable_global_guardrails) do not honor.
                       Arbitrary metadata for the team.
                     type: object
                     x-kubernetes-map-type: granular
@@ -854,8 +864,8 @@ spec:
                     type: number
                   rpmLimitType:
                     description: |-
-                      Create-only RPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-                      Create-only RPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+                      Create-only RPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+                      Create-only RPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
                     type: string
                   tags:
                     description: |-
@@ -901,6 +911,11 @@ spec:
                       Default tokens per minute limit for each team member.
                       Default TPM limit for team members.
                     type: number
+                  tpdLimit:
+                    description: |-
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions (not ordinary completion requests). Removing it clears the limit.
+                      Tokens per day limit for the team. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens per minute limit for the team.
@@ -908,8 +923,8 @@ spec:
                     type: number
                   tpmLimitType:
                     description: |-
-                      Create-only TPM limit type. LiteLLM v1.98 accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
-                      Create-only TPM limit enforcement type. LiteLLM v1.98 accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
+                      Create-only TPM limit type. LiteLLM accepts exactly "guaranteed_throughput" or "best_effort_throughput" when creating a team. Adding, changing, or removing it replaces the team.
+                      Create-only TPM limit enforcement type. LiteLLM accepts guaranteed_throughput or best_effort_throughput for new teams. Changing this value replaces the team.
                     type: string
                 type: object
               conditions:

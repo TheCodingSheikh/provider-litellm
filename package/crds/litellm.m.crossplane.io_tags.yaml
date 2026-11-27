@@ -68,8 +68,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM v1.98.
-                      Budget ID associated with this tag. LiteLLM v1.98 cannot safely detach or reassign an existing association.
+                      Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM.
+                      Budget ID associated with this tag. LiteLLM cannot safely detach or reassign an existing association.
                     type: string
                   description:
                     description: |-
@@ -134,8 +134,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM v1.98.
-                      Budget ID associated with this tag. LiteLLM v1.98 cannot safely detach or reassign an existing association.
+                      Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM.
+                      Budget ID associated with this tag. LiteLLM cannot safely detach or reassign an existing association.
                     type: string
                   description:
                     description: |-
@@ -250,8 +250,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM v1.98.
-                      Budget ID associated with this tag. LiteLLM v1.98 cannot safely detach or reassign an existing association.
+                      Budget ID associated with this tag. Inline controls create a generated association. An existing association cannot be detached or reassigned safely in LiteLLM.
+                      Budget ID associated with this tag. LiteLLM cannot safely detach or reassign an existing association.
                     type: string
                   description:
                     description: |-

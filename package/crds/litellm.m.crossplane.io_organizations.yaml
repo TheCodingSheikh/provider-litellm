@@ -63,7 +63,7 @@ spec:
                   blocked:
                     description: |-
                       (Bool, Deprecated) Compatibility-only. false is a no-op; new true configuration is rejected.
-                      Deprecated compatibility field. LiteLLM v1.98 has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
+                      Deprecated compatibility field. LiteLLM has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
                     type: boolean
                   budgetDuration:
                     description: |-
@@ -72,8 +72,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      (String) Existing budget to use during creation. Reassociating an existing organization is blocked because v1.98 has no safe convergent reassociation lifecycle.
-                      The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM v1.98.
+                      (String) Existing budget to use during creation. Reassociating an existing organization is blocked because LiteLLM has no safe convergent reassociation lifecycle.
+                      The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM.
                     type: string
                   budgetIdRef:
                     description: Reference to a Budget in litellm to populate budgetId.
@@ -157,8 +157,8 @@ spec:
                     type: object
                   maxBudget:
                     description: |-
-                      (Float64) Hard budget limit.
-                      Maximum hard budget for the organization.
+                      (Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+                      Maximum hard budget for the organization. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
                     type: number
                   maxParallelRequests:
                     description: |-
@@ -192,7 +192,7 @@ spec:
                       type: number
                     description: |-
                       (Map of Int64) Per-model RPM limits stored in organization metadata.
-                      The RPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+                      The RPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
                     type: object
                     x-kubernetes-map-type: granular
                   modelTpmLimit:
@@ -200,7 +200,7 @@ spec:
                       type: number
                     description: |-
                       (Map of Int64) Per-model TPM limits stored in organization metadata.
-                      The TPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+                      The TPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
                     type: object
                     x-kubernetes-map-type: granular
                   models:
@@ -228,7 +228,7 @@ spec:
                   tags:
                     description: |-
                       (List of String, Deprecated) Compatibility-only. [] is a no-op; new non-empty configuration is rejected.
-                      Deprecated compatibility field. LiteLLM v1.98 has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
+                      Deprecated compatibility field. LiteLLM has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
                     items:
                       type: string
                     type: array
@@ -254,7 +254,7 @@ spec:
                   blocked:
                     description: |-
                       (Bool, Deprecated) Compatibility-only. false is a no-op; new true configuration is rejected.
-                      Deprecated compatibility field. LiteLLM v1.98 has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
+                      Deprecated compatibility field. LiteLLM has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
                     type: boolean
                   budgetDuration:
                     description: |-
@@ -263,8 +263,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      (String) Existing budget to use during creation. Reassociating an existing organization is blocked because v1.98 has no safe convergent reassociation lifecycle.
-                      The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM v1.98.
+                      (String) Existing budget to use during creation. Reassociating an existing organization is blocked because LiteLLM has no safe convergent reassociation lifecycle.
+                      The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM.
                     type: string
                   budgetIdRef:
                     description: Reference to a Budget in litellm to populate budgetId.
@@ -348,8 +348,8 @@ spec:
                     type: object
                   maxBudget:
                     description: |-
-                      (Float64) Hard budget limit.
-                      Maximum hard budget for the organization.
+                      (Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+                      Maximum hard budget for the organization. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
                     type: number
                   maxParallelRequests:
                     description: |-
@@ -383,7 +383,7 @@ spec:
                       type: number
                     description: |-
                       (Map of Int64) Per-model RPM limits stored in organization metadata.
-                      The RPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+                      The RPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
                     type: object
                     x-kubernetes-map-type: granular
                   modelTpmLimit:
@@ -391,7 +391,7 @@ spec:
                       type: number
                     description: |-
                       (Map of Int64) Per-model TPM limits stored in organization metadata.
-                      The TPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+                      The TPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
                     type: object
                     x-kubernetes-map-type: granular
                   models:
@@ -419,7 +419,7 @@ spec:
                   tags:
                     description: |-
                       (List of String, Deprecated) Compatibility-only. [] is a no-op; new non-empty configuration is rejected.
-                      Deprecated compatibility field. LiteLLM v1.98 has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
+                      Deprecated compatibility field. LiteLLM has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
                     items:
                       type: string
                     type: array
@@ -500,7 +500,7 @@ spec:
                   blocked:
                     description: |-
                       (Bool, Deprecated) Compatibility-only. false is a no-op; new true configuration is rejected.
-                      Deprecated compatibility field. LiteLLM v1.98 has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
+                      Deprecated compatibility field. LiteLLM has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
                     type: boolean
                   budgetDuration:
                     description: |-
@@ -509,8 +509,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      (String) Existing budget to use during creation. Reassociating an existing organization is blocked because v1.98 has no safe convergent reassociation lifecycle.
-                      The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM v1.98.
+                      (String) Existing budget to use during creation. Reassociating an existing organization is blocked because LiteLLM has no safe convergent reassociation lifecycle.
+                      The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM.
                     type: string
                   createdAt:
                     description: |-
@@ -522,8 +522,8 @@ spec:
                     type: string
                   maxBudget:
                     description: |-
-                      (Float64) Hard budget limit.
-                      Maximum hard budget for the organization.
+                      (Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+                      Maximum hard budget for the organization. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
                     type: number
                   maxParallelRequests:
                     description: |-
@@ -543,7 +543,7 @@ spec:
                       type: number
                     description: |-
                       (Map of Int64) Per-model RPM limits stored in organization metadata.
-                      The RPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+                      The RPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
                     type: object
                     x-kubernetes-map-type: granular
                   modelTpmLimit:
@@ -551,7 +551,7 @@ spec:
                       type: number
                     description: |-
                       (Map of Int64) Per-model TPM limits stored in organization metadata.
-                      The TPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+                      The TPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
                     type: object
                     x-kubernetes-map-type: granular
                   models:
@@ -579,7 +579,7 @@ spec:
                   tags:
                     description: |-
                       (List of String, Deprecated) Compatibility-only. [] is a no-op; new non-empty configuration is rejected.
-                      Deprecated compatibility field. LiteLLM v1.98 has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
+                      Deprecated compatibility field. LiteLLM has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
                     items:
                       type: string
                     type: array

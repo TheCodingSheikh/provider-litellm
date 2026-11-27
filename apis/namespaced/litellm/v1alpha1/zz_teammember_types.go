@@ -23,7 +23,7 @@ type TeamMemberInitParameters struct {
 	// Maximum budget for this member in the team. Removing a configured value sends an explicit JSON null.
 	MaxBudgetInTeam *float64 `json:"maxBudgetInTeam,omitempty" tf:"max_budget_in_team,omitempty"`
 
-	// Team role. LiteLLM v1.98 accepts exactly admin or user.
+	// Team role. LiteLLM accepts exactly admin or user.
 	// Role in the team (admin or user).
 	Role *string `json:"role,omitempty" tf:"role,omitempty"`
 
@@ -45,7 +45,7 @@ type TeamMemberObservation struct {
 	// Maximum budget for this member in the team. Removing a configured value sends an explicit JSON null.
 	MaxBudgetInTeam *float64 `json:"maxBudgetInTeam,omitempty" tf:"max_budget_in_team,omitempty"`
 
-	// Team role. LiteLLM v1.98 accepts exactly admin or user.
+	// Team role. LiteLLM accepts exactly admin or user.
 	// Role in the team (admin or user).
 	Role *string `json:"role,omitempty" tf:"role,omitempty"`
 
@@ -74,7 +74,7 @@ type TeamMemberParameters struct {
 	// +kubebuilder:validation:Optional
 	MaxBudgetInTeam *float64 `json:"maxBudgetInTeam,omitempty" tf:"max_budget_in_team,omitempty"`
 
-	// Team role. LiteLLM v1.98 accepts exactly admin or user.
+	// Team role. LiteLLM accepts exactly admin or user.
 	// Role in the team (admin or user).
 	// +kubebuilder:validation:Optional
 	Role *string `json:"role,omitempty" tf:"role,omitempty"`

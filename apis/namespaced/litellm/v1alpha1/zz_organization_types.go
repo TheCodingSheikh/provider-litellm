@@ -16,15 +16,15 @@ import (
 type OrganizationInitParameters struct {
 
 	// (Bool, Deprecated) Compatibility-only. false is a no-op; new true configuration is rejected.
-	// Deprecated compatibility field. LiteLLM v1.98 has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
+	// Deprecated compatibility field. LiteLLM has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
 	Blocked *bool `json:"blocked,omitempty" tf:"blocked,omitempty"`
 
 	// (String) Reset duration such as "30d", "1h", or "7d".
 	// Budget reset duration (for example, '30d' or '1h').
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// (String) Existing budget to use during creation. Reassociating an existing organization is blocked because v1.98 has no safe convergent reassociation lifecycle.
-	// The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM v1.98.
+	// (String) Existing budget to use during creation. Reassociating an existing organization is blocked because LiteLLM has no safe convergent reassociation lifecycle.
+	// The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Budget
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 
@@ -36,8 +36,8 @@ type OrganizationInitParameters struct {
 	// +kubebuilder:validation:Optional
 	BudgetIDSelector *v2.NamespacedSelector `json:"budgetIdSelector,omitempty" tf:"-"`
 
-	// (Float64) Hard budget limit.
-	// Maximum hard budget for the organization.
+	// (Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+	// Maximum hard budget for the organization. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
 	// (Int64) Concurrent request limit.
@@ -54,12 +54,12 @@ type OrganizationInitParameters struct {
 	MetadataJSONSecretRef *v2.LocalSecretKeySelector `json:"metadataJsonSecretRef,omitempty" tf:"-"`
 
 	// (Map of Int64) Per-model RPM limits stored in organization metadata.
-	// The RPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+	// The RPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
 	// +mapType=granular
 	ModelRpmLimit map[string]*float64 `json:"modelRpmLimit,omitempty" tf:"model_rpm_limit,omitempty"`
 
 	// (Map of Int64) Per-model TPM limits stored in organization metadata.
-	// The TPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+	// The TPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
 	// +mapType=granular
 	ModelTpmLimit map[string]*float64 `json:"modelTpmLimit,omitempty" tf:"model_tpm_limit,omitempty"`
 
@@ -80,7 +80,7 @@ type OrganizationInitParameters struct {
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
 	// (List of String, Deprecated) Compatibility-only. [] is a no-op; new non-empty configuration is rejected.
-	// Deprecated compatibility field. LiteLLM v1.98 has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
+	// Deprecated compatibility field. LiteLLM has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
 	Tags []*string `json:"tags,omitempty" tf:"tags,omitempty"`
 
 	// (Int64) Tokens-per-minute limit.
@@ -91,15 +91,15 @@ type OrganizationInitParameters struct {
 type OrganizationObservation struct {
 
 	// (Bool, Deprecated) Compatibility-only. false is a no-op; new true configuration is rejected.
-	// Deprecated compatibility field. LiteLLM v1.98 has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
+	// Deprecated compatibility field. LiteLLM has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
 	Blocked *bool `json:"blocked,omitempty" tf:"blocked,omitempty"`
 
 	// (String) Reset duration such as "30d", "1h", or "7d".
 	// Budget reset duration (for example, '30d' or '1h').
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// (String) Existing budget to use during creation. Reassociating an existing organization is blocked because v1.98 has no safe convergent reassociation lifecycle.
-	// The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM v1.98.
+	// (String) Existing budget to use during creation. Reassociating an existing organization is blocked because LiteLLM has no safe convergent reassociation lifecycle.
+	// The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM.
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
 
 	// Creation timestamp.
@@ -109,8 +109,8 @@ type OrganizationObservation struct {
 	// Organization ID, equal to organization_id.
 	ID *string `json:"id,omitempty" tf:"id,omitempty"`
 
-	// (Float64) Hard budget limit.
-	// Maximum hard budget for the organization.
+	// (Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+	// Maximum hard budget for the organization. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
 	// (Int64) Concurrent request limit.
@@ -123,12 +123,12 @@ type OrganizationObservation struct {
 	Metadata map[string]*string `json:"metadata,omitempty" tf:"metadata,omitempty"`
 
 	// (Map of Int64) Per-model RPM limits stored in organization metadata.
-	// The RPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+	// The RPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
 	// +mapType=granular
 	ModelRpmLimit map[string]*float64 `json:"modelRpmLimit,omitempty" tf:"model_rpm_limit,omitempty"`
 
 	// (Map of Int64) Per-model TPM limits stored in organization metadata.
-	// The TPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+	// The TPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
 	// +mapType=granular
 	ModelTpmLimit map[string]*float64 `json:"modelTpmLimit,omitempty" tf:"model_tpm_limit,omitempty"`
 
@@ -149,7 +149,7 @@ type OrganizationObservation struct {
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
 	// (List of String, Deprecated) Compatibility-only. [] is a no-op; new non-empty configuration is rejected.
-	// Deprecated compatibility field. LiteLLM v1.98 has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
+	// Deprecated compatibility field. LiteLLM has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
 	Tags []*string `json:"tags,omitempty" tf:"tags,omitempty"`
 
 	// (Int64) Tokens-per-minute limit.
@@ -160,7 +160,7 @@ type OrganizationObservation struct {
 type OrganizationParameters struct {
 
 	// (Bool, Deprecated) Compatibility-only. false is a no-op; new true configuration is rejected.
-	// Deprecated compatibility field. LiteLLM v1.98 has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
+	// Deprecated compatibility field. LiteLLM has no persistent organization blocked column; false is accepted as a no-op and true is rejected.
 	// +kubebuilder:validation:Optional
 	Blocked *bool `json:"blocked,omitempty" tf:"blocked,omitempty"`
 
@@ -169,8 +169,8 @@ type OrganizationParameters struct {
 	// +kubebuilder:validation:Optional
 	BudgetDuration *string `json:"budgetDuration,omitempty" tf:"budget_duration,omitempty"`
 
-	// (String) Existing budget to use during creation. Reassociating an existing organization is blocked because v1.98 has no safe convergent reassociation lifecycle.
-	// The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM v1.98.
+	// (String) Existing budget to use during creation. Reassociating an existing organization is blocked because LiteLLM has no safe convergent reassociation lifecycle.
+	// The ID for the organization's budget. Reassociating an existing organization is not supported safely by LiteLLM.
 	// +crossplane:generate:reference:type=github.com/thecodingsheikh/provider-litellm/apis/namespaced/litellm/v1alpha1.Budget
 	// +kubebuilder:validation:Optional
 	BudgetID *string `json:"budgetId,omitempty" tf:"budget_id,omitempty"`
@@ -183,8 +183,8 @@ type OrganizationParameters struct {
 	// +kubebuilder:validation:Optional
 	BudgetIDSelector *v2.NamespacedSelector `json:"budgetIdSelector,omitempty" tf:"-"`
 
-	// (Float64) Hard budget limit.
-	// Maximum hard budget for the organization.
+	// (Float64) Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+	// Maximum hard budget for the organization. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
 	// +kubebuilder:validation:Optional
 	MaxBudget *float64 `json:"maxBudget,omitempty" tf:"max_budget,omitempty"`
 
@@ -205,13 +205,13 @@ type OrganizationParameters struct {
 	MetadataJSONSecretRef *v2.LocalSecretKeySelector `json:"metadataJsonSecretRef,omitempty" tf:"-"`
 
 	// (Map of Int64) Per-model RPM limits stored in organization metadata.
-	// The RPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+	// The RPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
 	// +kubebuilder:validation:Optional
 	// +mapType=granular
 	ModelRpmLimit map[string]*float64 `json:"modelRpmLimit,omitempty" tf:"model_rpm_limit,omitempty"`
 
 	// (Map of Int64) Per-model TPM limits stored in organization metadata.
-	// The TPM limit per model. Updated through v1.98's transactional complete-metadata replacement so owned keys can clear safely.
+	// The TPM limit per model. Updated through LiteLLM's transactional complete-metadata replacement so owned keys can clear safely.
 	// +kubebuilder:validation:Optional
 	// +mapType=granular
 	ModelTpmLimit map[string]*float64 `json:"modelTpmLimit,omitempty" tf:"model_tpm_limit,omitempty"`
@@ -237,7 +237,7 @@ type OrganizationParameters struct {
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
 	// (List of String, Deprecated) Compatibility-only. [] is a no-op; new non-empty configuration is rejected.
-	// Deprecated compatibility field. LiteLLM v1.98 has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
+	// Deprecated compatibility field. LiteLLM has no persistent organization tags column; an empty list is accepted as a no-op and non-empty values are rejected.
 	// +kubebuilder:validation:Optional
 	Tags []*string `json:"tags,omitempty" tf:"tags,omitempty"`
 

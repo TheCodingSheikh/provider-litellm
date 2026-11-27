@@ -57,6 +57,50 @@ func (mg *Credential) ResolveReferences(ctx context.Context, c client.Reader) er
 	return nil
 }
 
+// ResolveReferences of this JWTKeyMapping.
+func (mg *JWTKeyMapping) ResolveReferences(ctx context.Context, c client.Reader) error {
+	r := reference.NewAPIResolver(c, mg)
+
+	var rsp reference.ResolutionResponse
+	var err error
+
+	rsp, err = r.Resolve(ctx, reference.ResolutionRequest{
+		CurrentValue: reference.FromPtrValue(mg.Spec.ForProvider.KeyHash),
+		Extract:      reference.ExternalName(),
+		Namespace:    mg.GetNamespace(),
+		Reference:    mg.Spec.ForProvider.KeyHashRef,
+		Selector:     mg.Spec.ForProvider.KeyHashSelector,
+		To: reference.To{
+			List:    &KeyList{},
+			Managed: &Key{},
+		},
+	})
+	if err != nil {
+		return errors.Wrap(err, "mg.Spec.ForProvider.KeyHash")
+	}
+	mg.Spec.ForProvider.KeyHash = reference.ToPtrValue(rsp.ResolvedValue)
+	mg.Spec.ForProvider.KeyHashRef = rsp.ResolvedReference
+
+	rsp, err = r.Resolve(ctx, reference.ResolutionRequest{
+		CurrentValue: reference.FromPtrValue(mg.Spec.InitProvider.KeyHash),
+		Extract:      reference.ExternalName(),
+		Namespace:    mg.GetNamespace(),
+		Reference:    mg.Spec.InitProvider.KeyHashRef,
+		Selector:     mg.Spec.InitProvider.KeyHashSelector,
+		To: reference.To{
+			List:    &KeyList{},
+			Managed: &Key{},
+		},
+	})
+	if err != nil {
+		return errors.Wrap(err, "mg.Spec.InitProvider.KeyHash")
+	}
+	mg.Spec.InitProvider.KeyHash = reference.ToPtrValue(rsp.ResolvedValue)
+	mg.Spec.InitProvider.KeyHashRef = rsp.ResolvedReference
+
+	return nil
+}
+
 // ResolveReferences of this Key.
 func (mg *Key) ResolveReferences(ctx context.Context, c client.Reader) error {
 	r := reference.NewAPIResolver(c, mg)

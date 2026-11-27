@@ -86,8 +86,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      Existing budget to associate during creation. Reassociation after creation is blocked because v1.98 cannot converge it safely.
-                      Budget ID associated with this project. Reassociation is not safely supported by LiteLLM v1.98.
+                      Existing budget to associate during creation. Reassociation after creation is blocked because LiteLLM cannot converge it safely.
+                      Budget ID associated with this project. Reassociation is not safely supported by LiteLLM.
                     type: string
                   description:
                     description: |-
@@ -96,8 +96,8 @@ spec:
                     type: string
                   maxBudget:
                     description: |-
-                      Hard budget limit.
-                      Maximum budget for this project.
+                      Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+                      Maximum budget for this project. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
                     type: number
                   maxParallelRequests:
                     description: |-
@@ -135,7 +135,7 @@ spec:
                     additionalProperties:
                       type: number
                     description: |-
-                      Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM v1.98 requires structured GenericBudgetConfig objects.
+                      Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM requires structured GenericBudgetConfig objects.
                       Legacy per-model budget map shape retained for schema compatibility.
                     type: object
                     x-kubernetes-map-type: granular
@@ -179,8 +179,8 @@ spec:
                     type: number
                   tags:
                     description: |-
-                      Tags. LiteLLM v1.98 stores them in project metadata, and the provider reads that location authoritatively.
-                      Tags associated with the project. LiteLLM v1.98 stores these in project metadata.
+                      Tags. LiteLLM stores them in project metadata, and the provider reads that location authoritatively.
+                      Tags associated with the project. LiteLLM stores these in project metadata.
                     items:
                       type: string
                     type: array
@@ -263,6 +263,11 @@ spec:
                             type: string
                         type: object
                     type: object
+                  tpdLimit:
+                    description: |-
+                      Tokens-per-day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects (it enforces tpd_limit only for batch submissions, at key and team scope). Removing it clears the limit.
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens-per-minute limit.
@@ -294,8 +299,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      Existing budget to associate during creation. Reassociation after creation is blocked because v1.98 cannot converge it safely.
-                      Budget ID associated with this project. Reassociation is not safely supported by LiteLLM v1.98.
+                      Existing budget to associate during creation. Reassociation after creation is blocked because LiteLLM cannot converge it safely.
+                      Budget ID associated with this project. Reassociation is not safely supported by LiteLLM.
                     type: string
                   description:
                     description: |-
@@ -304,8 +309,8 @@ spec:
                     type: string
                   maxBudget:
                     description: |-
-                      Hard budget limit.
-                      Maximum budget for this project.
+                      Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+                      Maximum budget for this project. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
                     type: number
                   maxParallelRequests:
                     description: |-
@@ -343,7 +348,7 @@ spec:
                     additionalProperties:
                       type: number
                     description: |-
-                      Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM v1.98 requires structured GenericBudgetConfig objects.
+                      Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM requires structured GenericBudgetConfig objects.
                       Legacy per-model budget map shape retained for schema compatibility.
                     type: object
                     x-kubernetes-map-type: granular
@@ -387,8 +392,8 @@ spec:
                     type: number
                   tags:
                     description: |-
-                      Tags. LiteLLM v1.98 stores them in project metadata, and the provider reads that location authoritatively.
-                      Tags associated with the project. LiteLLM v1.98 stores these in project metadata.
+                      Tags. LiteLLM stores them in project metadata, and the provider reads that location authoritatively.
+                      Tags associated with the project. LiteLLM stores these in project metadata.
                     items:
                       type: string
                     type: array
@@ -471,6 +476,11 @@ spec:
                             type: string
                         type: object
                     type: object
+                  tpdLimit:
+                    description: |-
+                      Tokens-per-day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects (it enforces tpd_limit only for batch submissions, at key and team scope). Removing it clears the limit.
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens-per-minute limit.
@@ -580,8 +590,8 @@ spec:
                     type: string
                   budgetId:
                     description: |-
-                      Existing budget to associate during creation. Reassociation after creation is blocked because v1.98 cannot converge it safely.
-                      Budget ID associated with this project. Reassociation is not safely supported by LiteLLM v1.98.
+                      Existing budget to associate during creation. Reassociation after creation is blocked because LiteLLM cannot converge it safely.
+                      Budget ID associated with this project. Reassociation is not safely supported by LiteLLM.
                     type: string
                   createdAt:
                     description: |-
@@ -603,8 +613,8 @@ spec:
                     type: string
                   maxBudget:
                     description: |-
-                      Hard budget limit.
-                      Maximum budget for this project.
+                      Hard budget limit. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
+                      Maximum budget for this project. From LiteLLM 1.103.0, 0 means zero allowance (all spend is blocked); omit the attribute for an unlimited budget.
                     type: number
                   maxParallelRequests:
                     description: |-
@@ -623,7 +633,7 @@ spec:
                     additionalProperties:
                       type: number
                     description: |-
-                      Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM v1.98 requires structured GenericBudgetConfig objects.
+                      Legacy schema-compatible shape. Existing scalar-map state remains readable and can be cleared, but new non-empty additions and changes are rejected because LiteLLM requires structured GenericBudgetConfig objects.
                       Legacy per-model budget map shape retained for schema compatibility.
                     type: object
                     x-kubernetes-map-type: granular
@@ -667,8 +677,8 @@ spec:
                     type: number
                   tags:
                     description: |-
-                      Tags. LiteLLM v1.98 stores them in project metadata, and the provider reads that location authoritatively.
-                      Tags associated with the project. LiteLLM v1.98 stores these in project metadata.
+                      Tags. LiteLLM stores them in project metadata, and the provider reads that location authoritatively.
+                      Tags associated with the project. LiteLLM stores these in project metadata.
                     items:
                       type: string
                     type: array
@@ -677,6 +687,11 @@ spec:
                       Parent team ID.
                       The team ID that this project belongs to.
                     type: string
+                  tpdLimit:
+                    description: |-
+                      Tokens-per-day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects (it enforces tpd_limit only for batch submissions, at key and team scope). Removing it clears the limit.
+                      Tokens per day limit. Requires LiteLLM 1.104.0 or later, which stores it but does not enforce it for projects. Removing it clears the limit.
+                    type: number
                   tpmLimit:
                     description: |-
                       Tokens-per-minute limit.

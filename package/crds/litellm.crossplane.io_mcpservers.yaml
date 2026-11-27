@@ -122,8 +122,8 @@ spec:
                     type: string
                   authType:
                     description: |-
-                      (String) The authentication type. Defaults to "none". LiteLLM v1.98 accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
-                      Authentication type accepted by the LiteLLM v1.98 MCP server request contract.
+                      (String) The authentication type. Defaults to "none". LiteLLM accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
+                      Authentication type accepted by the LiteLLM MCP server request contract.
                     type: string
                   authorizationUrlSecretRef:
                     description: |-
@@ -182,7 +182,7 @@ spec:
                     type: object
                   credentialsSecretRef:
                     description: |-
-                      (Map of String, Sensitive) Credentials for authenticating with the MCP server. For static api_key, bearer_token, basic, authorization, and token modes, LiteLLM v1.98 reads the secret from auth_value; keys named token or api_key are ignored. OAuth modes use fields such as client_id, client_secret, token_endpoint_auth_method, and optional upstream_resource. Legacy token_exchange_endpoint, audience, subject_token_type, and token_exchange_profile keys remain accepted for existing HCL, but new configurations should use the canonical sibling arguments below. A canonical sibling and its legacy map key cannot be configured together. The resource keeps the complete map sensitive, while the singular data source may expose only LiteLLM's separately reviewed upstream_resource scalar.
+                      (Map of String, Sensitive) Credentials for authenticating with the MCP server. For static api_key, bearer_token, basic, authorization, and token modes, LiteLLM reads the secret from auth_value; keys named token or api_key are ignored. OAuth modes use fields such as client_id, client_secret, token_endpoint_auth_method, and optional upstream_resource. Legacy token_exchange_endpoint, audience, subject_token_type, and token_exchange_profile keys remain accepted for existing HCL, but new configurations should use the canonical sibling arguments below. A canonical sibling and its legacy map key cannot be configured together. The resource keeps the complete map sensitive, while the singular data source may expose only LiteLLM's separately reviewed upstream_resource scalar.
                       Credentials map for the MCP server authentication.
                     properties:
                       name:
@@ -383,7 +383,7 @@ spec:
                     type: array
                   mcpInfoJsonSecretRef:
                     description: |-
-                      (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths.
+                      (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths. LiteLLM 1.106 adds computed is_public and is_public_explicit flags to every response's mcp_info; they are derived from the public-server allowlist, not stored, so the provider ignores them and they cannot be managed through this attribute.
                       Sensitive complete MCP info JSON object. The root must be a non-null object; {} explicitly owns and clears the whole document. Authoritative reads expose the complete object without dropping unknown members or exact JSON numbers.
                     properties:
                       key:
@@ -431,8 +431,8 @@ spec:
                     type: boolean
                   oauthScopesSecretRef:
                     description: |-
-                      (List of String, Sensitive) Write-only OAuth scopes stored by LiteLLM at credentials.scopes. LiteLLM v1.98 strips this member from every management response, so imports leave it null and data sources do not expose it. An explicit empty list clears owned scopes. Configure scopes only through this argument; credentials["scopes"] is rejected because the legacy credentials map cannot represent a native list.
-                      Sensitive write-only OAuth scopes stored natively at credentials.scopes. LiteLLM v1.98 management reads never expose this value.
+                      (List of String, Sensitive) OAuth scopes stored by LiteLLM at credentials.scopes. LiteLLM 1.104.0 returns this list to full proxy admins, and the provider verifies it after every create or scope change; LiteLLM 1.98 and restricted roles never return it, so the provider then relies on the successful write. Imports leave it null and data sources do not expose it. An explicit empty list clears owned scopes. Configure scopes only through this argument; credentials["scopes"] is rejected because the legacy credentials map cannot represent a native list.
+                      Sensitive OAuth scopes stored natively at credentials.scopes. LiteLLM 1.104.0 returns them to full proxy admins and the provider verifies them after each write; older releases and restricted roles never expose them, so configured values are retained through redaction.
                     items:
                       description: A SecretKeySelector is a reference to a secret
                         key in an arbitrary namespace.
@@ -483,8 +483,8 @@ spec:
                     type: string
                   skipUrlValidation:
                     description: |-
-                      (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
-                      Deprecated compatibility attribute. LiteLLM v1.98 does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
+                      (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
+                      Deprecated compatibility attribute. LiteLLM does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
                     type: boolean
                   sourceUrl:
                     description: |-
@@ -512,8 +512,8 @@ spec:
                     type: object
                   specVersion:
                     description: |-
-                      (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
-                      Deprecated compatibility attribute. LiteLLM v1.98 does not accept or return this field.
+                      (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
+                      Deprecated compatibility attribute. LiteLLM does not accept or return this field.
                     type: string
                   staticHeadersSecretRef:
                     description: |-
@@ -665,8 +665,8 @@ spec:
                     type: string
                   authType:
                     description: |-
-                      (String) The authentication type. Defaults to "none". LiteLLM v1.98 accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
-                      Authentication type accepted by the LiteLLM v1.98 MCP server request contract.
+                      (String) The authentication type. Defaults to "none". LiteLLM accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
+                      Authentication type accepted by the LiteLLM MCP server request contract.
                     type: string
                   authorizationUrlSecretRef:
                     description: |-
@@ -885,7 +885,7 @@ spec:
                     type: array
                   mcpInfoJsonSecretRef:
                     description: |-
-                      (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths.
+                      (String, Optional, Computed, Sensitive) A complete non-null JSON object for whole-document MCP info ownership. The empty object ({}) means an explicit whole-document clear. It conflicts with mcp_info, mcp_info_overrides_json, and mcp_info_clear_paths. LiteLLM 1.106 adds computed is_public and is_public_explicit flags to every response's mcp_info; they are derived from the public-server allowlist, not stored, so the provider ignores them and they cannot be managed through this attribute.
                       Sensitive complete MCP info JSON object. The root must be a non-null object; {} explicitly owns and clears the whole document. Authoritative reads expose the complete object without dropping unknown members or exact JSON numbers.
                     properties:
                       key:
@@ -966,8 +966,8 @@ spec:
                     type: string
                   skipUrlValidation:
                     description: |-
-                      (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
-                      Deprecated compatibility attribute. LiteLLM v1.98 does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
+                      (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
+                      Deprecated compatibility attribute. LiteLLM does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
                     type: boolean
                   sourceUrl:
                     description: |-
@@ -995,8 +995,8 @@ spec:
                     type: object
                   specVersion:
                     description: |-
-                      (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
-                      Deprecated compatibility attribute. LiteLLM v1.98 does not accept or return this field.
+                      (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
+                      Deprecated compatibility attribute. LiteLLM does not accept or return this field.
                     type: string
                   staticHeadersSecretRef:
                     additionalProperties:
@@ -1216,8 +1216,8 @@ spec:
                     type: string
                   authType:
                     description: |-
-                      (String) The authentication type. Defaults to "none". LiteLLM v1.98 accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
-                      Authentication type accepted by the LiteLLM v1.98 MCP server request contract.
+                      (String) The authentication type. Defaults to "none". LiteLLM accepts exactly none, api_key, bearer_token, basic, authorization, oauth2, aws_sigv4, token, oauth2_token_exchange, oauth2_id_jag, true_passthrough, or oauth_delegate. When using a value other than "none", the selected mode may require credentials and additional endpoint-specific fields.
+                      Authentication type accepted by the LiteLLM MCP server request contract.
                     type: string
                   availableOnPublicInternet:
                     description: |-
@@ -1296,7 +1296,7 @@ spec:
                     type: array
                   fieldOwnershipGeneration:
                     description: |-
-                      A non-sensitive computed generation for presence-aware ownership of MCP fields, including the v1.98 parity, advanced runtime, sensitive environment-variable, and canonical token-exchange additions. It forces Apply for ownership-only takeover or removal without changing identity.
+                      A non-sensitive computed generation for presence-aware ownership of MCP fields, including the field-parity (issue #178), advanced runtime, sensitive environment-variable, and canonical token-exchange additions. It forces Apply for ownership-only takeover or removal without changing identity.
                       Internal non-sensitive generation of presence-aware MCP field ownership intent.
                     type: number
                   id:
@@ -1394,8 +1394,8 @@ spec:
                     type: string
                   skipUrlValidation:
                     description: |-
-                      (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
-                      Deprecated compatibility attribute. LiteLLM v1.98 does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
+                      (Bool, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept it, so the provider does not send it. New or changed true values are rejected; an unchanged historical true remains plannable so unrelated updates and destroy continue to work. Remove the argument (false remains a safe migration no-op).
+                      Deprecated compatibility attribute. LiteLLM does not accept this field; new or changed true values are unsafe, while unchanged historical state remains plannable.
                     type: boolean
                   sourceUrl:
                     description: |-
@@ -1404,8 +1404,8 @@ spec:
                     type: string
                   specVersion:
                     description: |-
-                      (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM v1.98 does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
-                      Deprecated compatibility attribute. LiteLLM v1.98 does not accept or return this field.
+                      (String, Deprecated) Compatibility-only attribute retained for existing HCL and state. LiteLLM does not accept or return it, so the provider does not send it. New or changed non-default values are rejected; an unchanged historical value remains plannable so existing configurations can be upgraded or destroyed safely. Remove it from configuration when practical.
+                      Deprecated compatibility attribute. LiteLLM does not accept or return this field.
                     type: string
                   subjectTokenType:
                     description: |-

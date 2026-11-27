@@ -39,6 +39,10 @@ type BudgetInitParameters struct {
 	// Soft budget in USD. Requests will NOT fail if exceeded, but will fire alerting.
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
 
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget through budget_id. Removing it clears the limit.
+	// Max tokens per day allowed for this budget. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
+
 	// Tokens per minute limit.
 	// Max tokens per minute allowed for this budget.
 	TpmLimit *float64 `json:"tpmLimit,omitempty" tf:"tpm_limit,omitempty"`
@@ -72,6 +76,10 @@ type BudgetObservation struct {
 	// Soft budget threshold. When exceeded, alerts are triggered but requests are not blocked.
 	// Soft budget in USD. Requests will NOT fail if exceeded, but will fire alerting.
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
+
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget through budget_id. Removing it clears the limit.
+	// Max tokens per day allowed for this budget. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget.
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
 
 	// Tokens per minute limit.
 	// Max tokens per minute allowed for this budget.
@@ -109,6 +117,11 @@ type BudgetParameters struct {
 	// Soft budget in USD. Requests will NOT fail if exceeded, but will fire alerting.
 	// +kubebuilder:validation:Optional
 	SoftBudget *float64 `json:"softBudget,omitempty" tf:"soft_budget,omitempty"`
+
+	// Tokens per day limit. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget through budget_id. Removing it clears the limit.
+	// Max tokens per day allowed for this budget. Requires LiteLLM 1.104.0 or later, which enforces it only for batch submissions by keys that use this budget.
+	// +kubebuilder:validation:Optional
+	TpdLimit *float64 `json:"tpdLimit,omitempty" tf:"tpd_limit,omitempty"`
 
 	// Tokens per minute limit.
 	// Max tokens per minute allowed for this budget.
