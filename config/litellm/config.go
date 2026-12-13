@@ -208,6 +208,12 @@ func Configure(p *ujconfig.Provider) {
 		// expected "{", got "["`, so convert them to embedded objects.
 		r.AddSingletonListConversion("agent_card", "agentCard")
 		r.AddSingletonListConversion("object_permission", "objectPermission")
+		// The card's capabilities and provider are single nesting blocks too:
+		// as singleton lists the provider never creates an Agent that sets them
+		// (`AttributeName("agent_card").AttributeName("capabilities"): invalid
+		// JSON, expected "{", got "["`).
+		r.AddSingletonListConversion("agent_card[*].capabilities", "agentCard.capabilities")
+		r.AddSingletonListConversion("agent_card[*].provider", "agentCard.provider")
 	})
 
 	p.AddResourceConfigurator("litellm_budget", func(r *ujconfig.Resource) {

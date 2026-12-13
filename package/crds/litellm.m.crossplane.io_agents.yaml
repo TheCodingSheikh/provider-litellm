@@ -66,25 +66,23 @@ spec:
                     properties:
                       capabilities:
                         description: Capabilities supported by the agent.
-                        items:
-                          properties:
-                            pushNotifications:
-                              description: |-
-                                Whether the agent supports push notifications.
-                                Whether the agent supports push notifications.
-                              type: boolean
-                            stateTransitionHistory:
-                              description: |-
-                                Whether the agent supports state transition history.
-                                Whether the agent supports state transition history.
-                              type: boolean
-                            streaming:
-                              description: |-
-                                Whether the agent supports streaming responses.
-                                Whether the agent supports streaming responses.
-                              type: boolean
-                          type: object
-                        type: array
+                        properties:
+                          pushNotifications:
+                            description: |-
+                              Whether the agent supports push notifications.
+                              Whether the agent supports push notifications.
+                            type: boolean
+                          stateTransitionHistory:
+                            description: |-
+                              Whether the agent supports state transition history.
+                              Whether the agent supports state transition history.
+                            type: boolean
+                          streaming:
+                            description: |-
+                              Whether the agent supports streaming responses.
+                              Whether the agent supports streaming responses.
+                            type: boolean
+                        type: object
                       defaultInputModes:
                         description: |-
                           List of default input MIME types.
@@ -131,20 +129,18 @@ spec:
                         type: string
                       provider:
                         description: The service provider of the agent.
-                        items:
-                          properties:
-                            organization:
-                              description: |-
-                                Organization name of the agent provider.
-                                Organization name of the agent provider.
-                              type: string
-                            url:
-                              description: |-
-                                The URL endpoint for the agent. Set it to an empty string for provider-backed agents such as Bedrock AgentCore, where LiteLLM derives the endpoint from litellm_params.
-                                URL of the agent provider.
-                              type: string
-                          type: object
-                        type: array
+                        properties:
+                          organization:
+                            description: |-
+                              Organization name of the agent provider.
+                              Organization name of the agent provider.
+                            type: string
+                          url:
+                            description: |-
+                              The URL endpoint for the agent. Set it to an empty string for provider-backed agents such as Bedrock AgentCore, where LiteLLM derives the endpoint from litellm_params.
+                              URL of the agent provider.
+                            type: string
+                        type: object
                       signatures:
                         description: Ordered JWS signatures. Duplicate entries are
                           preserved. An empty list explicitly clears signatures.
@@ -383,25 +379,23 @@ spec:
                     properties:
                       capabilities:
                         description: Capabilities supported by the agent.
-                        items:
-                          properties:
-                            pushNotifications:
-                              description: |-
-                                Whether the agent supports push notifications.
-                                Whether the agent supports push notifications.
-                              type: boolean
-                            stateTransitionHistory:
-                              description: |-
-                                Whether the agent supports state transition history.
-                                Whether the agent supports state transition history.
-                              type: boolean
-                            streaming:
-                              description: |-
-                                Whether the agent supports streaming responses.
-                                Whether the agent supports streaming responses.
-                              type: boolean
-                          type: object
-                        type: array
+                        properties:
+                          pushNotifications:
+                            description: |-
+                              Whether the agent supports push notifications.
+                              Whether the agent supports push notifications.
+                            type: boolean
+                          stateTransitionHistory:
+                            description: |-
+                              Whether the agent supports state transition history.
+                              Whether the agent supports state transition history.
+                            type: boolean
+                          streaming:
+                            description: |-
+                              Whether the agent supports streaming responses.
+                              Whether the agent supports streaming responses.
+                            type: boolean
+                        type: object
                       defaultInputModes:
                         description: |-
                           List of default input MIME types.
@@ -448,20 +442,18 @@ spec:
                         type: string
                       provider:
                         description: The service provider of the agent.
-                        items:
-                          properties:
-                            organization:
-                              description: |-
-                                Organization name of the agent provider.
-                                Organization name of the agent provider.
-                              type: string
-                            url:
-                              description: |-
-                                The URL endpoint for the agent. Set it to an empty string for provider-backed agents such as Bedrock AgentCore, where LiteLLM derives the endpoint from litellm_params.
-                                URL of the agent provider.
-                              type: string
-                          type: object
-                        type: array
+                        properties:
+                          organization:
+                            description: |-
+                              Organization name of the agent provider.
+                              Organization name of the agent provider.
+                            type: string
+                          url:
+                            description: |-
+                              The URL endpoint for the agent. Set it to an empty string for provider-backed agents such as Bedrock AgentCore, where LiteLLM derives the endpoint from litellm_params.
+                              URL of the agent provider.
+                            type: string
+                        type: object
                       signatures:
                         description: Ordered JWS signatures. Duplicate entries are
                           preserved. An empty list explicitly clears signatures.
@@ -741,25 +733,23 @@ spec:
                     properties:
                       capabilities:
                         description: Capabilities supported by the agent.
-                        items:
-                          properties:
-                            pushNotifications:
-                              description: |-
-                                Whether the agent supports push notifications.
-                                Whether the agent supports push notifications.
-                              type: boolean
-                            stateTransitionHistory:
-                              description: |-
-                                Whether the agent supports state transition history.
-                                Whether the agent supports state transition history.
-                              type: boolean
-                            streaming:
-                              description: |-
-                                Whether the agent supports streaming responses.
-                                Whether the agent supports streaming responses.
-                              type: boolean
-                          type: object
-                        type: array
+                        properties:
+                          pushNotifications:
+                            description: |-
+                              Whether the agent supports push notifications.
+                              Whether the agent supports push notifications.
+                            type: boolean
+                          stateTransitionHistory:
+                            description: |-
+                              Whether the agent supports state transition history.
+                              Whether the agent supports state transition history.
+                            type: boolean
+                          streaming:
+                            description: |-
+                              Whether the agent supports streaming responses.
+                              Whether the agent supports streaming responses.
+                            type: boolean
+                        type: object
                       defaultInputModes:
                         description: |-
                           List of default input MIME types.
@@ -806,20 +796,18 @@ spec:
                         type: string
                       provider:
                         description: The service provider of the agent.
-                        items:
-                          properties:
-                            organization:
-                              description: |-
-                                Organization name of the agent provider.
-                                Organization name of the agent provider.
-                              type: string
-                            url:
-                              description: |-
-                                The URL endpoint for the agent. Set it to an empty string for provider-backed agents such as Bedrock AgentCore, where LiteLLM derives the endpoint from litellm_params.
-                                URL of the agent provider.
-                              type: string
-                          type: object
-                        type: array
+                        properties:
+                          organization:
+                            description: |-
+                              Organization name of the agent provider.
+                              Organization name of the agent provider.
+                            type: string
+                          url:
+                            description: |-
+                              The URL endpoint for the agent. Set it to an empty string for provider-backed agents such as Bedrock AgentCore, where LiteLLM derives the endpoint from litellm_params.
+                              URL of the agent provider.
+                            type: string
+                        type: object
                       signatures:
                         description: Ordered JWS signatures. Duplicate entries are
                           preserved. An empty list explicitly clears signatures.

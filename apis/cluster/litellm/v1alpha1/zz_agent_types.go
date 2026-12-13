@@ -16,7 +16,7 @@ import (
 type AgentCardInitParameters struct {
 
 	// Capabilities supported by the agent.
-	Capabilities []CapabilitiesInitParameters `json:"capabilities,omitempty" tf:"capabilities,omitempty"`
+	Capabilities *CapabilitiesInitParameters `json:"capabilities,omitempty" tf:"capabilities,omitempty"`
 
 	// List of default input MIME types.
 	// Default input MIME types (e.g. ['application/json', 'text/plain']).
@@ -51,7 +51,7 @@ type AgentCardInitParameters struct {
 	ProtocolVersion *string `json:"protocolVersion,omitempty" tf:"protocol_version,omitempty"`
 
 	// The service provider of the agent.
-	Provider []ProviderInitParameters `json:"provider,omitempty" tf:"provider,omitempty"`
+	Provider *ProviderInitParameters `json:"provider,omitempty" tf:"provider,omitempty"`
 
 	// Ordered JWS signatures. Duplicate entries are preserved. An empty list explicitly clears signatures.
 	Signatures []SignaturesInitParameters `json:"signatures,omitempty" tf:"signatures,omitempty"`
@@ -75,7 +75,7 @@ type AgentCardInitParameters struct {
 type AgentCardObservation struct {
 
 	// Capabilities supported by the agent.
-	Capabilities []CapabilitiesObservation `json:"capabilities,omitempty" tf:"capabilities,omitempty"`
+	Capabilities *CapabilitiesObservation `json:"capabilities,omitempty" tf:"capabilities,omitempty"`
 
 	// List of default input MIME types.
 	// Default input MIME types (e.g. ['application/json', 'text/plain']).
@@ -110,7 +110,7 @@ type AgentCardObservation struct {
 	ProtocolVersion *string `json:"protocolVersion,omitempty" tf:"protocol_version,omitempty"`
 
 	// The service provider of the agent.
-	Provider []ProviderObservation `json:"provider,omitempty" tf:"provider,omitempty"`
+	Provider *ProviderObservation `json:"provider,omitempty" tf:"provider,omitempty"`
 
 	// Ordered JWS signatures. Duplicate entries are preserved. An empty list explicitly clears signatures.
 	Signatures []SignaturesObservation `json:"signatures,omitempty" tf:"signatures,omitempty"`
@@ -135,7 +135,7 @@ type AgentCardParameters struct {
 
 	// Capabilities supported by the agent.
 	// +kubebuilder:validation:Optional
-	Capabilities []CapabilitiesParameters `json:"capabilities,omitempty" tf:"capabilities,omitempty"`
+	Capabilities *CapabilitiesParameters `json:"capabilities,omitempty" tf:"capabilities,omitempty"`
 
 	// List of default input MIME types.
 	// Default input MIME types (e.g. ['application/json', 'text/plain']).
@@ -179,7 +179,7 @@ type AgentCardParameters struct {
 
 	// The service provider of the agent.
 	// +kubebuilder:validation:Optional
-	Provider []ProviderParameters `json:"provider,omitempty" tf:"provider,omitempty"`
+	Provider *ProviderParameters `json:"provider,omitempty" tf:"provider,omitempty"`
 
 	// Ordered JWS signatures. Duplicate entries are preserved. An empty list explicitly clears signatures.
 	// +kubebuilder:validation:Optional

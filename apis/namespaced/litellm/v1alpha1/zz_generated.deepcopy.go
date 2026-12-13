@@ -222,10 +222,8 @@ func (in *AgentCardInitParameters) DeepCopyInto(out *AgentCardInitParameters) {
 	*out = *in
 	if in.Capabilities != nil {
 		in, out := &in.Capabilities, &out.Capabilities
-		*out = make([]CapabilitiesInitParameters, len(*in))
-		for i := range *in {
-			(*in)[i].DeepCopyInto(&(*out)[i])
-		}
+		*out = new(CapabilitiesInitParameters)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.DefaultInputModes != nil {
 		in, out := &in.DefaultInputModes, &out.DefaultInputModes
@@ -281,10 +279,8 @@ func (in *AgentCardInitParameters) DeepCopyInto(out *AgentCardInitParameters) {
 	}
 	if in.Provider != nil {
 		in, out := &in.Provider, &out.Provider
-		*out = make([]ProviderInitParameters, len(*in))
-		for i := range *in {
-			(*in)[i].DeepCopyInto(&(*out)[i])
-		}
+		*out = new(ProviderInitParameters)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Signatures != nil {
 		in, out := &in.Signatures, &out.Signatures
@@ -332,10 +328,8 @@ func (in *AgentCardObservation) DeepCopyInto(out *AgentCardObservation) {
 	*out = *in
 	if in.Capabilities != nil {
 		in, out := &in.Capabilities, &out.Capabilities
-		*out = make([]CapabilitiesObservation, len(*in))
-		for i := range *in {
-			(*in)[i].DeepCopyInto(&(*out)[i])
-		}
+		*out = new(CapabilitiesObservation)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.DefaultInputModes != nil {
 		in, out := &in.DefaultInputModes, &out.DefaultInputModes
@@ -391,10 +385,8 @@ func (in *AgentCardObservation) DeepCopyInto(out *AgentCardObservation) {
 	}
 	if in.Provider != nil {
 		in, out := &in.Provider, &out.Provider
-		*out = make([]ProviderObservation, len(*in))
-		for i := range *in {
-			(*in)[i].DeepCopyInto(&(*out)[i])
-		}
+		*out = new(ProviderObservation)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Signatures != nil {
 		in, out := &in.Signatures, &out.Signatures
@@ -442,10 +434,8 @@ func (in *AgentCardParameters) DeepCopyInto(out *AgentCardParameters) {
 	*out = *in
 	if in.Capabilities != nil {
 		in, out := &in.Capabilities, &out.Capabilities
-		*out = make([]CapabilitiesParameters, len(*in))
-		for i := range *in {
-			(*in)[i].DeepCopyInto(&(*out)[i])
-		}
+		*out = new(CapabilitiesParameters)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.DefaultInputModes != nil {
 		in, out := &in.DefaultInputModes, &out.DefaultInputModes
@@ -501,10 +491,8 @@ func (in *AgentCardParameters) DeepCopyInto(out *AgentCardParameters) {
 	}
 	if in.Provider != nil {
 		in, out := &in.Provider, &out.Provider
-		*out = make([]ProviderParameters, len(*in))
-		for i := range *in {
-			(*in)[i].DeepCopyInto(&(*out)[i])
-		}
+		*out = new(ProviderParameters)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Signatures != nil {
 		in, out := &in.Signatures, &out.Signatures
